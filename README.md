@@ -84,3 +84,9 @@ Tous les sons (meuglements, *prrt*, *miam*, *mooow* des sauts) sont synthétisé
 | `vendor/` | [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT) et [jsQR](https://github.com/cozmo/jsQR) (Apache 2.0) |
 
 Tests : `node tests/run.js`.
+
+## En ligne
+
+Chaque push sur `main` lance les tests puis publie le jeu sur GitHub Pages
+(workflow `.github/workflows/pages.yml`) : https://lekstonjm.github.io/cow-war/
+Sur GitHub Pages (https), la caméra fonctionne pour scanner les QR codes des joueurs.
