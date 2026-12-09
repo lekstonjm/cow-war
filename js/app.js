@@ -66,7 +66,7 @@ fin:
   }
 
   function addContender(p, origin) {
-    if (state.contenders.length >= MAX_CONTENDERS) { alert('L\'enclos est plein (8 vaches maximum).'); return false; }
+    if (state.contenders.length >= MAX_CONTENDERS) { toast('L\'enclos est plein (8 vaches maximum).'); return false; }
     let name = p.name || 'Vache';
     const names = state.contenders.map(c => c.name);
     if (names.includes(name)) { let k = 2; while (names.includes(name + ' ' + k)) k++; name = name + ' ' + k; }
@@ -233,6 +233,16 @@ fin:
     if (w || r.reason === 'solo-temps') CW.audio.victory(); else CW.audio.death(0);
   }
 
+  let toastTimer = 0;
+  function toast(msg) {
+    let t = document.getElementById('toast');
+    if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 4000);
+  }
+
   function showOverlay(html) { const o = $('#overlay'); o.innerHTML = html; o.classList.remove('hidden'); }
   function hideOverlay() { $('#overlay').classList.add('hidden'); }
 
@@ -376,7 +386,7 @@ fin:
   });
   $('#sendToField').addEventListener('click', () => {
     const res = refreshEditor();
-    if (res.errors.length) { alert('La vache ne comprend pas encore tout ton programme : corrige les erreurs en rouge.'); return; }
+    if (res.errors.length) { toast('La vache ne comprend pas encore tout ton programme : corrige les erreurs en rouge.'); return; }
     const name = $('#progName').value.trim() || 'Marguerite';
     // remplace la version précédente venue de l'étable
     const prev = state.contenders.find(c => c.origin === 'etable' && c.name === name);
@@ -388,7 +398,7 @@ fin:
   // ---- QR code ---------------------------------------------------------
   $('#showQr').addEventListener('click', () => {
     const res = refreshEditor();
-    if (res.errors.length) { alert('Corrige d\'abord les erreurs de ton programme.'); return; }
+    if (res.errors.length) { toast('Corrige d\'abord les erreurs de ton programme.'); return; }
     const payload = CW.asm.pack({ name: $('#progName').value.trim() || 'Marguerite', color: $('#progColor').value, start: res.start, cells: res.cells });
     const qr = window.qrcode(0, 'M');
     qr.addData(payload);
@@ -401,7 +411,7 @@ fin:
   $('#qrCopy').addEventListener('click', () => {
     const t = $('#qrText');
     t.select();
-    (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).catch(() => document.execCommand('copy'));
+    (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(() => toast('Code copié !')).catch(() => { try { document.execCommand('copy'); toast('Code copié !'); } catch (e) { toast('Sélectionne le code et copie-le à la main.'); } });
   });
   $$('dialog [data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
 
