@@ -1,0 +1,11 @@
+{
+  "name": "cow-war",
+  "version": "1.0.0",
+  "description": "Cow War — la bataille du pré : un pastiche de Core War où des vaches programmées en meuglements s'affrontent sur un ruban d'herbe circulaire.",
+  "private": true,
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node tests/run.js"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cow War — La Bataille du Pré</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐄</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <canvas class="brand-cow" id="brandCow" width="64" height="52"></canvas>
+    <div>
+      <h1>Cow War</h1>
+      <p class="tagline">La bataille du pré — programmez vos vaches, bousillez celles du voisin</p>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="pre">🌾 Le Pré</button>
+    <button class="tab" data-tab="etable">🛖 L'Étable</button>
+    <button class="tab" data-tab="grimoire">📜 Le Grimoire</button>
+    <button class="tab" data-tab="manuel">📖 Le Manuel</button>
+  </nav>
+  <button id="soundBtn" class="sound" title="Couper / remettre les meuglements">🔊</button>
+</header>
+
+<main>
+  <!-- ================================================================ LE PRÉ -->
+  <section id="tab-pre" class="panel-tab active">
+    <div class="arena">
+      <aside class="board herd">
+        <h2>Dans l'enclos</h2>
+        <p class="hint" id="modeHint"></p>
+        <ul id="contenders" class="contenders"></ul>
+        <div class="add-buttons">
+          <button id="addFromEditor" class="btn">🛖 Mon programme de l'étable</button>
+          <div class="row">
+            <select id="exampleSelect" aria-label="Choisir un exemple"></select>
+            <button id="addExample" class="btn small">+ Ajouter</button>
+          </div>
+          <button id="scanBtn" class="btn">📷 Scanner le QR d'un joueur</button>
+          <button id="pasteBtn" class="btn ghost small">📋 Coller un code de programme</button>
+        </div>
+      </aside>
+
+      <div class="field-col">
+        <div class="controls board">
+          <button id="playBtn" class="btn primary">▶ Lâcher les vaches</button>
+          <button id="stepBtn" class="btn" title="Exécuter une seule instruction">⏭ Une instruction</button>
+          <button id="resetBtn" class="btn" title="Réinstaller les programmes sur un pré tout neuf">↺ Nouveau pré</button>
+          <label class="speed">Vitesse
+            <input id="speed" type="range" min="0" max="10" value="3">
+            <span id="speedLabel"></span>
+          </label>
+          <label class="check"><input type="checkbox" id="numbersChk"> Voir les nombres</label>
+        </div>
+        <div class="field-wrap">
+          <canvas id="field"></canvas>
+          <div id="overlay" class="overlay hidden"></div>
+        </div>
+        <div class="status board" id="status"></div>
+      </div>
+
+      <aside class="board side">
+        <h2>Loupe</h2>
+        <div id="inspector" class="inspector"><p class="hint">Survole une case du pré pour voir ce qu'elle contient.</p></div>
+        <h2>Gazette du pré</h2>
+        <ol id="journal" class="journal"></ol>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================================================================ L'ÉTABLE -->
+  <section id="tab-etable" class="panel-tab">
+    <div class="editor-layout">
+      <div class="board editor">
+        <div class="row wrap">
+          <label>Nom de la vache <input id="progName" maxlength="24" value="Marguerite"></label>
+          <label>Couleur du collier <input id="progColor" type="color" value="#d0342c"></label>
+          <canvas id="editorCow" class="mini-cow"></canvas>
+        </div>
+        <div class="palette" id="palette" aria-label="Insérer une instruction"></div>
+        <div class="code-wrap">
+          <pre class="gutter" id="gutter" aria-hidden="true"></pre>
+          <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        </div>
+        <div class="row wrap">
+          <button id="toMoo" class="btn">🐄 Traduire en meuglements</button>
+          <button id="toClair" class="btn">🔤 Traduire en clair</button>
+          <button id="listen" class="btn">👂 Écouter</button>
+          <button id="sendToField" class="btn primary">🌾 Envoyer au pré</button>
+          <button id="showQr" class="btn">▦ Mon QR code</button>
+        </div>
+        <div id="asmErrors" class="errors"></div>
+      </div>
+      <div class="board listing">
+        <h2>Ce que la vache comprend</h2>
+        <p class="hint">Le programme assemblé : la suite d'entiers posée sur le ruban, case par case.</p>
+        <div id="listing"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================ LE GRIMOIRE -->
+  <section id="tab-grimoire" class="panel-tab">
+    <div class="board intro">
+      <h2>Le grimoire du fermier <span class="badge">mode facile</span></h2>
+      <p>Quelques programmes tout prêts, expliqués, pour apprendre à meugler juste. Charge-les dans l'étable pour les modifier, ou lâche-les directement dans le pré pour voir qui gagne.</p>
+    </div>
+    <div id="examples" class="examples"></div>
+  </section>
+
+  <!-- ================================================================ LE MANUEL -->
+  <section id="tab-manuel" class="panel-tab">
+    <div class="board manual" id="manual"></div>
+  </section>
+</main>
+
+<!-- Fenêtres -->
+<dialog id="qrDialog" class="dialog">
+  <h2>Le QR code de <span id="qrName"></span></h2>
+  <p class="hint">Fais-le scanner par l'organisateur de la partie (onglet Le Pré → « Scanner le QR d'un joueur »).</p>
+  <div id="qrBox" class="qr-box"></div>
+  <details><summary>Code texte</summary><textarea id="qrText" readonly rows="3"></textarea></details>
+  <div class="row"><button class="btn" id="qrCopy">Copier le code</button><button class="btn primary" data-close>Fermer</button></div>
+</dialog>
+
+<dialog id="scanDialog" class="dialog">
+  <h2>📷 Scanner une vache</h2>
+  <div class="scan-box"><video id="scanVideo" playsinline muted></video><div class="scan-frame"></div></div>
+  <p id="scanMsg" class="hint">Présente le QR code d'un joueur devant la caméra.</p>
+  <div class="row wrap">
+    <label class="btn small">🖼️ Depuis une photo <input type="file" id="scanFile" accept="image/*" hidden></label>
+    <button class="btn primary" data-close>Fermer</button>
+  </div>
+</dialog>
+
+<dialog id="pasteDialog" class="dialog">
+  <h2>📋 Coller un programme</h2>
+  <p class="hint">Le texte d'un QR code (il commence par <code>CW1|</code>) ou un programme source en meuglements.</p>
+  <textarea id="pasteText" rows="8"></textarea>
+  <div id="pasteErr" class="errors"></div>
+  <div class="row"><button class="btn primary" id="pasteOk">Ajouter au pré</button><button class="btn" data-close>Annuler</button></div>
+</dialog>
+
+<script src="vendor/qrcode.js"></script>
+<script src="vendor/jsQR.js"></script>
+<script src="js/vm.js"></script>
+<script src="js/asm.js"></script>
+<script src="js/examples.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/render.js"></script>
+<script src="js/manual.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

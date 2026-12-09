@@ -1,0 +1,608 @@
+/* COW WAR — l'application : onglets, pré, étable, grimoire, QR codes. */
+(function () {
+  'use strict';
+  const CW = window.CW;
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const MAX_CONTENDERS = 8;
+  const SPEEDS = [1, 2, 4, 8, 15, 30, 60, 150, 400, 1000, 3000];
+  const SPEED_LABELS = ['1 /s', '2 /s', '4 /s', '8 /s', '15 /s', '30 /s', '60 /s', '150 /s', '400 /s', '1000 /s', 'tempête'];
+  const PALETTE = ['#d0342c', '#2c6fbb', '#e0a106', '#3c8d40', '#7d3cb5', '#e06aa8', '#16a2a2', '#8e5a2b', '#222222', '#ff7f2a'];
+  const DEFAULT_CODE = `; MA PREMIÈRE VACHE — elle broute, renifle et lance des bouses.
+; Modifie-moi, puis clique sur « Envoyer au pré » !
+debut:   Ouh       fin Roo           ; Roo = l'adresse juste après moi
+         Meuh      Meu! Rooo         ; Rooo = 11 tirs avant de bouger
+tir:     Meuh?     Mmmeeeeeee! Ro    ; Ro = un nombre au hasard (0..269)
+         Gromf     Roo Ro            ; compté depuis ma fin
+         Meuh      Prrt! @Ro         ; Prrt ! une bouse là-bas
+         Moowwww   tir Rooo          ; on recommence 11 fois...
+         Moow      debut             ; ...puis tout depuis le début
+fin:
+`;
+
+  const state = {
+    contenders: [],
+    machine: null,
+    field: null,
+    running: false,
+    speed: 3,
+    acc: 0,
+    last: 0,
+    uiTimer: 0,
+    uid: 0,
+    announced: false,
+  };
+
+  // ======================================================================
+  // Onglets
+  // ======================================================================
+  function showTab(name) {
+    $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    $$('.panel-tab').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+    if (name === 'pre') requestAnimationFrame(() => { state.field.resize(); state.field.syncCows(true); });
+    if (name === 'etable') refreshEditor();
+  }
+  $$('.tab').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
+
+  // son
+  const soundBtn = $('#soundBtn');
+  function setSound(on) {
+    CW.audio.enabled = on;
+    soundBtn.textContent = on ? '🔊' : '🔇';
+    localStorage.setItem('cw-sound', on ? '1' : '0');
+  }
+  soundBtn.addEventListener('click', () => setSound(!CW.audio.enabled));
+  document.addEventListener('pointerdown', () => { if (CW.audio.enabled) CW.audio.unlock(); }, { once: true });
+
+  // ======================================================================
+  // Concurrentes
+  // ======================================================================
+  function pickColor(wanted) {
+    const used = state.contenders.map(c => c.color.toLowerCase());
+    if (wanted && !used.includes(wanted.toLowerCase())) return wanted;
+    return PALETTE.find(c => !used.includes(c)) || wanted || '#d0342c';
+  }
+
+  function addContender(p, origin) {
+    if (state.contenders.length >= MAX_CONTENDERS) { alert('L\'enclos est plein (8 vaches maximum).'); return false; }
+    let name = p.name || 'Vache';
+    const names = state.contenders.map(c => c.name);
+    if (names.includes(name)) { let k = 2; while (names.includes(name + ' ' + k)) k++; name = name + ' ' + k; }
+    state.contenders.push({ uid: ++state.uid, name, color: pickColor(p.color), cells: p.cells.slice(), start: p.start || 0, origin: origin || 'autre' });
+    install();
+    saveContenders();
+    return true;
+  }
+
+  function removeContender(uid) {
+    state.contenders = state.contenders.filter(c => c.uid !== uid);
+    install();
+    saveContenders();
+  }
+
+  function saveContenders() {
+    try { localStorage.setItem('cw-contenders', JSON.stringify(state.contenders)); } catch (e) { /* tant pis */ }
+  }
+
+  // ======================================================================
+  // Le pré
+  // ======================================================================
+  function install() {
+    setRunning(false);
+    const m = new CW.Machine({ size: 400 });
+    m.load(state.contenders);
+    state.machine = m;
+    state.announced = false;
+    state.field.setMachine(m);
+    state.field.syncCows(true);
+    $('#journal').innerHTML = '';
+    hideOverlay();
+    if (!state.contenders.length) {
+      showOverlay(`<div class="card"><h3>Le pré est vide</h3><p>Ajoute une vache : un exemple du grimoire,<br>ton programme de l'étable, ou le QR code d'un ami.</p></div>`);
+    } else {
+      log(`🌾 Nouveau pré ! ${state.contenders.length > 1 ? state.contenders.length + ' vaches entrent dans l\'enclos.' : 'Une vache seule face aux burgers.'}`);
+    }
+    renderContenders();
+    updateDynamic();
+  }
+
+  function setRunning(on) {
+    const m = state.machine;
+    if (on && (!m || !m.players.length)) return;
+    if (on && m.over) { install(); }
+    state.running = on;
+    $('#playBtn').textContent = on ? '⏸ Pause' : '▶ Lâcher les vaches';
+    state.last = performance.now();
+    state.acc = 0;
+    if (on) CW.audio.unlock();
+  }
+
+  function renderContenders() {
+    const ul = $('#contenders');
+    ul.innerHTML = '';
+    const m = state.machine;
+    state.contenders.forEach((c, i) => {
+      const li = document.createElement('li');
+      li.className = 'contender';
+      li.style.borderColor = c.color;
+      li.dataset.index = i;
+      li.innerHTML = `<canvas></canvas>
+        <div class="name" title="${esc(c.name)}">${esc(c.name)}</div>
+        <div class="score" title="Burgers mangés">0 🍔</div>
+        <div class="meta">${c.cells.length} cases</div>
+        <div class="now"></div>
+        <div class="regs"></div>`;
+      const rm = document.createElement('button');
+      rm.className = 'remove'; rm.title = 'Sortir cette vache du pré'; rm.textContent = '✖';
+      rm.addEventListener('click', () => removeContender(c.uid));
+      li.appendChild(rm);
+      ul.appendChild(li);
+      CW.drawCowIcon(li.querySelector('canvas'), c.color);
+    });
+    const n = state.contenders.length;
+    $('#modeHint').textContent = n === 0 ? 'L\'enclos est vide.'
+      : n === 1 ? 'Mode solo : mange un maximum de burgers sans marcher dans une bouse !'
+      : `Mode multi : ${n} vaches. La dernière debout gagne.`;
+    if (m) m.players.forEach((p, i) => { p.color = state.contenders[i].color; });
+  }
+
+  function updateDynamic() {
+    const m = state.machine; if (!m) return;
+    const lis = $$('#contenders .contender');
+    m.players.forEach((p, i) => {
+      const li = lis[i]; if (!li) return;
+      li.classList.toggle('dead', !p.alive);
+      li.classList.toggle('turn', p.alive && m.turn === i && !m.over);
+      li.querySelector('.score').textContent = p.score + ' 🍔';
+      const meta = li.querySelector('.meta');
+      meta.firstChild.textContent = p.alive
+        ? `${p.length} cases · ${p.cows.length > 1 ? p.cows.length + ' têtes' : '1 tête'} `
+        : `embourbée au tour ${p.diedAt} `;
+      const cow = p.cows[p.next] || p.cows[0];
+      if (cow) {
+        const d = CW.asm.describeCell(m.core, cow.pc);
+        li.querySelector('.now').innerHTML = `<span title="case ${cow.pc}">▸ ${cow.pc}</span> <i>${esc(d.moo)}</i> <span style="opacity:.6">(${esc(d.clair)})</span>`;
+        li.querySelector('.regs').textContent = cow.regs.map((r, k) => 'R' + 'o'.repeat(k + 1) + '=' + r).join('  ');
+      } else {
+        li.querySelector('.now').textContent = '💩 embourbée';
+        li.querySelector('.regs').textContent = '';
+      }
+    });
+    const burgers = m.burgerCount();
+    $('#status').innerHTML = `<span>Tour <b>${m.round}</b> / ${m.maxRounds}</span>
+      <span>🍔 burgers dans le pré : <b>${burgers}</b></span>
+      <span>🐄 en lice : <b>${m.alivePlayers().length}</b> / ${m.players.length}</span>
+      <span style="opacity:.6">ruban de ${m.size} cases</span>`;
+  }
+
+  function log(html) {
+    const ol = $('#journal');
+    const li = document.createElement('li');
+    const r = state.machine ? state.machine.round : 0;
+    li.innerHTML = `<span class="r">t${r}</span>${html}`;
+    ol.prepend(li);
+    while (ol.children.length > 120) ol.lastChild.remove();
+  }
+
+  function handleEvent(ev, animate, sps) {
+    const m = state.machine;
+    const p = m.players[ev.player];
+    const nPlayers = Math.max(1, m.alivePlayers().length + (ev.eliminated ? 1 : 0));
+    const duration = animate ? Math.min(650, (1000 / sps) * nPlayers * 0.92) : 0;
+    const def = ev.op >= 0 ? CW.OPS[ev.op] : null;
+    let word = def && ev.op !== CW.OP.HERBE ? def.moo : null;
+    if (ev.died) word = 'Meuuuh… 💩';
+    if (animate) state.field.onEvent(ev, duration, word);
+    else {
+      // à grande vitesse, on ne garde que les effets marquants
+      if (ev.died || ev.ate || ev.spawned) state.field.onEvent(ev, 0, null);
+      else ev.writes.forEach(a => state.field.flashes.set(a, performance.now()));
+    }
+    CW.audio.playEvent(ev, animate ? 0 : 280);
+    const who = `<b style="color:${p.color}">${esc(p.name)}</b>`;
+    if (ev.ate && ev.natural) log(`🍔 ${who} mange un burger ! (${p.score} pt${p.score > 1 ? 's' : ''})`);
+    if (ev.spawned) log(`🐄 ${who} met bas un veau en case ${ev.spawned.pc}.`);
+    if (ev.died) log(`💩 ${who} marche dans une bouse en case ${ev.from}${ev.eliminated ? ' et quitte la partie !' : ' : une tête de moins.'}`);
+  }
+
+  function endOfGame() {
+    const m = state.machine;
+    const r = m.result;
+    setRunning(false);
+    if (state.announced) return;
+    state.announced = true;
+    const w = r.winner >= 0 ? m.players[r.winner] : null;
+    let title, text;
+    switch (r.reason) {
+      case 'survie': title = `🏆 Bravo ${esc(w.name)} !`; text = `Dernière vache debout au tour ${r.round}, avec ${w.score} burger${w.score > 1 ? 's' : ''}.`; break;
+      case 'burgers': title = `🏆 Bravo ${esc(w.name)} !`; text = `Le temps est écoulé : elle a mangé le plus de burgers (${w.score}).`; break;
+      case 'egalite': title = '🤝 Égalité !'; text = 'Le temps est écoulé et les survivantes ont mangé autant de burgers.'; break;
+      case 'personne': title = '💩 Hécatombe !'; text = 'Toutes les vaches sont embourbées. Personne ne gagne.'; break;
+      case 'solo-mort': title = '💩 Embourbée !'; text = `${esc(m.players[0].name)} a marché dans une bouse au tour ${r.round}… après ${m.players[0].score} burger${m.players[0].score > 1 ? 's' : ''}.`; break;
+      case 'solo-temps': title = `🍔 ${m.players[0].score} burger${m.players[0].score > 1 ? 's' : ''} !`; text = `${esc(m.players[0].name)} a tenu ${r.round} tours sans s'embourber. Bien brouté !`; break;
+    }
+    log(`<b>${title}</b> ${text}`);
+    const color = w ? w.color : '#999';
+    showOverlay(`<div class="card"><canvas id="winCow"></canvas><h3>${title}</h3><p>${text}</p>
+      <div class="row" style="justify-content:center"><button class="btn primary" id="againBtn">↺ Rejouer</button><button class="btn" id="closeOv">Regarder le pré</button></div></div>`);
+    CW.drawCowIcon($('#winCow'), color);
+    $('#againBtn').addEventListener('click', () => { install(); setRunning(true); });
+    $('#closeOv').addEventListener('click', hideOverlay);
+    if (w || r.reason === 'solo-temps') CW.audio.victory(); else CW.audio.death(0);
+  }
+
+  function showOverlay(html) { const o = $('#overlay'); o.innerHTML = html; o.classList.remove('hidden'); }
+  function hideOverlay() { $('#overlay').classList.add('hidden'); }
+
+  function frame(ts) {
+    const m = state.machine;
+    if (state.running && m && !m.over) {
+      const dt = Math.min(250, ts - state.last);
+      const sps = SPEEDS[state.speed];
+      state.acc += dt / 1000 * sps;
+      let n = Math.floor(state.acc);
+      state.acc -= n;
+      if (n > 4000) n = 4000;
+      const animate = sps <= 60;
+      for (let i = 0; i < n && !m.over; i++) {
+        const ev = m.step();
+        if (ev) handleEvent(ev, animate, sps);
+      }
+      if (!animate) state.field.syncCows(false);
+      if (m.over) endOfGame();
+    }
+    state.last = ts;
+    state.field.draw();
+    if (ts - state.uiTimer > 120) { state.uiTimer = ts; updateDynamic(); }
+    requestAnimationFrame(frame);
+  }
+
+  function stepOnce() {
+    const m = state.machine;
+    if (!m || !m.players.length) return;
+    if (m.over) return;
+    setRunning(false);
+    const ev = m.step();
+    if (ev) handleEvent(ev, true, 3);
+    if (m.over) endOfGame();
+    updateDynamic();
+  }
+
+  function inspect(a) {
+    const el = $('#inspector');
+    const m = state.machine;
+    if (a < 0 || !m) { el.innerHTML = '<p class="hint">Survole une case du pré pour voir ce qu\'elle contient.</p>'; return; }
+    const v = m.core[a];
+    const o = m.owner[a];
+    const d = CW.asm.describeCell(m.core, a);
+    const cows = [];
+    m.players.forEach(p => p.cows.forEach(c => { if (c.pc === a) cows.push(`<b style="color:${p.color}">${esc(p.name)}</b>${c.calf ? ' (veau)' : ''}`); }));
+    let what = '';
+    if (v === CW.OP.BURGER) what = m.natural[a] ? '🍔 Un vrai burger du fermier (+1 point).' : '🧸 Un burger en plastique (0 point).';
+    else if (v === CW.OP.BOUSE) what = '💩 Une bouse : malheur à la vache qui l\'exécute.';
+    else if (v === 0) what = '🌱 De l\'herbe tendre.';
+    el.innerHTML = `<div><b>Case ${a}</b> · valeur <code>${v}</code></div>
+      ${o >= 0 && m.players[o] ? `<div>Écrite par <b style="color:${m.players[o].color}">${esc(m.players[o].name)}</b></div>` : ''}
+      ${what ? `<div>${what}</div>` : ''}
+      <div class="moo">${esc(d.moo)}</div>
+      <div class="cl">${esc(d.clair)}</div>
+      ${cows.length ? `<div>🐄 Ici : ${cows.join(', ')}</div>` : ''}`;
+  }
+
+  // ======================================================================
+  // L'étable (éditeur)
+  // ======================================================================
+  const code = $('#code');
+  const gutter = $('#gutter');
+  let lastAsm = null;
+
+  function refreshEditor() {
+    const src = code.value;
+    const res = CW.asm.assemble(src);
+    lastAsm = res;
+    const errLines = new Set(res.errors.map(e => e.line));
+    const nLines = src.split('\n').length;
+    let g = '';
+    for (let i = 1; i <= nLines; i++) g += (errLines.has(i) ? `<span class="err">${i}</span>` : i) + '\n';
+    gutter.innerHTML = g;
+    gutter.scrollTop = code.scrollTop;
+    const errEl = $('#asmErrors');
+    if (res.errors.length) {
+      errEl.innerHTML = res.errors.map(e => `<div>${e.line ? 'Ligne ' + e.line + ' : ' : ''}${esc(e.msg)}</div>`).join('');
+    } else {
+      errEl.innerHTML = `<div class="ok">✔ La vache a tout compris : ${res.cells.length} cases sur le ruban.</div>`;
+    }
+    // listing
+    const dis = CW.asm.disassemble(res.cells);
+    $('#listing').innerHTML = res.cells.length ? `<table><tr><th>Case</th><th>Entiers</th><th>Meuglement</th><th>En clair</th></tr>
+      ${dis.map(l => `<tr class="${l.addr === res.start ? 'start' : ''}"><td>${l.addr}${l.addr === res.start ? ' ▸' : ''}</td>
+        <td class="ints">${l.cells.join(' ')}</td><td class="moo">${esc(l.moo)}</td><td class="cl">${esc(l.clair)}</td></tr>`).join('')}</table>`
+      : '<p class="hint">Rien pour l\'instant.</p>';
+    CW.drawCowIcon($('#editorCow'), $('#progColor').value);
+    try {
+      localStorage.setItem('cw-code', src);
+      localStorage.setItem('cw-name', $('#progName').value);
+      localStorage.setItem('cw-color', $('#progColor').value);
+    } catch (e) { /* ignore */ }
+    return res;
+  }
+
+  let editTimer = 0;
+  code.addEventListener('input', () => { clearTimeout(editTimer); editTimer = setTimeout(refreshEditor, 250); });
+  code.addEventListener('scroll', () => { gutter.scrollTop = code.scrollTop; });
+  code.addEventListener('keydown', e => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      insertAtCursor('    ');
+    }
+  });
+  $('#progColor').addEventListener('input', refreshEditor);
+  $('#progName').addEventListener('input', refreshEditor);
+
+  function insertAtCursor(text) {
+    const s = code.selectionStart, e = code.selectionEnd;
+    code.value = code.value.slice(0, s) + text + code.value.slice(e);
+    code.selectionStart = code.selectionEnd = s + text.length;
+    code.focus();
+    clearTimeout(editTimer); editTimer = setTimeout(refreshEditor, 250);
+  }
+
+  function buildPalette() {
+    const pal = $('#palette');
+    const items = CW.OPS.map(o => ({ t: o.moo, title: o.name + ' — ' + o.desc, op: o.code }));
+    items.push({ t: 'Foin', title: 'DATA — pose des nombres bruts sur le ruban' });
+    ['Ro', 'Roo', 'Rooo', 'Roooo'].forEach((r, i) => items.push({ t: r, title: 'Estomac ' + (i + 1) + ' : ' + CW.REG_NAMES[i] }));
+    items.push({ t: 'Prrt!', title: 'La valeur BOUSE (1), à lancer avec Meuh' });
+    items.forEach(it => {
+      const b = document.createElement('button');
+      b.textContent = it.t; b.title = it.title;
+      b.addEventListener('click', () => {
+        insertAtCursor(it.t + ' ');
+        if (it.op != null) CW.audio.playOp(it.op, 0);
+      });
+      pal.appendChild(b);
+    });
+  }
+
+  $('#toMoo').addEventListener('click', () => { code.value = CW.asm.translate(code.value, 'moo'); refreshEditor(); });
+  $('#toClair').addEventListener('click', () => { code.value = CW.asm.translate(code.value, 'clair'); refreshEditor(); });
+  $('#listen').addEventListener('click', () => {
+    const res = refreshEditor();
+    const ops = CW.asm.disassemble(res.cells).map(l => CW.decode(l.cells[0])).filter(Boolean).map(d => d.op);
+    CW.audio.unlock();
+    CW.audio.sing(ops, 0, 0.45);
+  });
+  $('#sendToField').addEventListener('click', () => {
+    const res = refreshEditor();
+    if (res.errors.length) { alert('La vache ne comprend pas encore tout ton programme : corrige les erreurs en rouge.'); return; }
+    const name = $('#progName').value.trim() || 'Marguerite';
+    // remplace la version précédente venue de l'étable
+    const prev = state.contenders.find(c => c.origin === 'etable' && c.name === name);
+    if (prev) state.contenders = state.contenders.filter(c => c !== prev);
+    if (addContender({ name, color: $('#progColor').value, cells: res.cells, start: res.start }, 'etable')) showTab('pre');
+  });
+  $('#addFromEditor').addEventListener('click', () => $('#sendToField').click());
+
+  // ---- QR code ---------------------------------------------------------
+  $('#showQr').addEventListener('click', () => {
+    const res = refreshEditor();
+    if (res.errors.length) { alert('Corrige d\'abord les erreurs de ton programme.'); return; }
+    const payload = CW.asm.pack({ name: $('#progName').value.trim() || 'Marguerite', color: $('#progColor').value, start: res.start, cells: res.cells });
+    const qr = window.qrcode(0, 'M');
+    qr.addData(payload);
+    qr.make();
+    $('#qrBox').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 3, scalable: true });
+    $('#qrName').textContent = $('#progName').value;
+    $('#qrText').value = payload;
+    $('#qrDialog').showModal();
+  });
+  $('#qrCopy').addEventListener('click', () => {
+    const t = $('#qrText');
+    t.select();
+    (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).catch(() => document.execCommand('copy'));
+  });
+  $$('dialog [data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+
+  // ---- scanner ---------------------------------------------------------
+  let scanStream = null, scanning = false;
+  const scanCanvas = document.createElement('canvas');
+  const scanCtx = scanCanvas.getContext('2d', { willReadFrequently: true });
+  let detector = null;
+  if ('BarcodeDetector' in window) { try { detector = new window.BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { detector = null; } }
+
+  function gotPayload(text) {
+    try {
+      const p = CW.asm.unpack(text);
+      stopScan();
+      $('#scanDialog').close();
+      if (addContender(p, 'qr')) { log(`📷 <b style="color:${p.color}">${esc(p.name)}</b> entre dans le pré par QR code !`); CW.audio.playOp(CW.OP.MOV, state.contenders.length - 1); }
+      return true;
+    } catch (e) {
+      $('#scanMsg').textContent = '⚠️ ' + e.message;
+      return false;
+    }
+  }
+
+  async function scanTick() {
+    if (!scanning) return;
+    const video = $('#scanVideo');
+    if (video.readyState >= 2) {
+      try {
+        if (detector) {
+          const codes = await detector.detect(video);
+          if (codes.length && gotPayload(codes[0].rawValue)) return;
+        } else {
+          scanCanvas.width = video.videoWidth; scanCanvas.height = video.videoHeight;
+          scanCtx.drawImage(video, 0, 0);
+          const img = scanCtx.getImageData(0, 0, scanCanvas.width, scanCanvas.height);
+          const r = window.jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+          if (r && r.data && gotPayload(r.data)) return;
+        }
+      } catch (e) { /* on réessaie */ }
+    }
+    setTimeout(() => requestAnimationFrame(scanTick), 120);
+  }
+
+  async function startScan() {
+    $('#scanMsg').textContent = 'Présente le QR code d\'un joueur devant la caméra.';
+    $('#scanDialog').showModal();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      $('#scanMsg').textContent = 'Caméra indisponible ici (il faut ouvrir le jeu en https ou en localhost). Utilise une photo du QR code, ou colle son code texte.';
+      return;
+    }
+    try {
+      scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      const video = $('#scanVideo');
+      video.srcObject = scanStream;
+      await video.play();
+      scanning = true;
+      scanTick();
+    } catch (e) {
+      $('#scanMsg').textContent = 'Impossible d\'ouvrir la caméra (' + e.name + '). Utilise une photo du QR code, ou colle son code texte.';
+    }
+  }
+  function stopScan() {
+    scanning = false;
+    if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
+  }
+  $('#scanDialog').addEventListener('close', stopScan);
+  $('#scanBtn').addEventListener('click', startScan);
+  $('#scanFile').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+      scanCanvas.width = img.width * scale; scanCanvas.height = img.height * scale;
+      scanCtx.drawImage(img, 0, 0, scanCanvas.width, scanCanvas.height);
+      const d = scanCtx.getImageData(0, 0, scanCanvas.width, scanCanvas.height);
+      const r = window.jsQR(d.data, d.width, d.height);
+      if (!r || !gotPayload(r.data)) { if (!r) $('#scanMsg').textContent = '⚠️ Aucun QR code trouvé sur cette photo.'; }
+      URL.revokeObjectURL(img.src);
+    };
+    img.src = URL.createObjectURL(f);
+    e.target.value = '';
+  });
+
+  // ---- coller ----------------------------------------------------------
+  $('#pasteBtn').addEventListener('click', () => { $('#pasteErr').textContent = ''; $('#pasteText').value = ''; $('#pasteDialog').showModal(); });
+  $('#pasteOk').addEventListener('click', () => {
+    const t = $('#pasteText').value.trim();
+    try {
+      let p;
+      if (t.startsWith('CW1|')) p = CW.asm.unpack(t);
+      else {
+        const res = CW.asm.assemble(t);
+        if (res.errors.length) throw new Error(res.errors.map(e => (e.line ? 'Ligne ' + e.line + ' : ' : '') + e.msg).join(' · '));
+        p = { name: 'Vache collée', cells: res.cells, start: res.start };
+      }
+      $('#pasteDialog').close();
+      addContender(p, 'colle');
+    } catch (e) { $('#pasteErr').textContent = e.message; }
+  });
+
+  // ======================================================================
+  // Le grimoire
+  // ======================================================================
+  function renderExamples() {
+    const box = $('#examples');
+    const sel = $('#exampleSelect');
+    CW.EXAMPLES.forEach(ex => {
+      const res = CW.asm.assemble(ex.source);
+      const card = document.createElement('article');
+      card.className = 'board example';
+      card.innerHTML = `<div class="head"><canvas></canvas><div><h3>${esc(ex.name)}</h3>
+          <span class="lvl">${esc(ex.level)}</span> <span class="hint">${res.cells.length} cases</span></div></div>
+        <p><b>${esc(ex.short)}</b></p>
+        <p>${esc(ex.explain)}</p>
+        <pre class="src">${esc(ex.source)}</pre>
+        <div class="row wrap">
+          <button class="btn small" data-act="toggle">🔤 Voir en clair</button>
+          <button class="btn small" data-act="listen">👂 Écouter</button>
+          <button class="btn small" data-act="edit">🛖 Charger dans l'étable</button>
+          <button class="btn small primary" data-act="field">🌾 Lâcher au pré</button>
+        </div>`;
+      box.appendChild(card);
+      CW.drawCowIcon(card.querySelector('canvas'), ex.color);
+      let clair = false;
+      card.addEventListener('click', e => {
+        const act = e.target.dataset && e.target.dataset.act;
+        if (!act) return;
+        if (act === 'toggle') {
+          clair = !clair;
+          card.querySelector('.src').textContent = clair ? CW.asm.translate(ex.source, 'clair') : ex.source;
+          e.target.textContent = clair ? '🐄 Voir en meuglements' : '🔤 Voir en clair';
+        } else if (act === 'listen') {
+          CW.audio.unlock();
+          CW.audio.sing(CW.asm.disassemble(res.cells).map(l => CW.decode(l.cells[0])).filter(Boolean).map(d => d.op), 0, 0.45);
+        } else if (act === 'edit') {
+          code.value = ex.source; $('#progName').value = ex.name; $('#progColor').value = ex.color;
+          showTab('etable');
+        } else if (act === 'field') {
+          if (addContender({ name: ex.name, color: ex.color, cells: res.cells, start: res.start }, 'exemple')) showTab('pre');
+        }
+      });
+      const opt = document.createElement('option');
+      opt.value = ex.id; opt.textContent = ex.name;
+      sel.appendChild(opt);
+    });
+  }
+  $('#addExample').addEventListener('click', () => {
+    const ex = CW.EXAMPLES.find(e => e.id === $('#exampleSelect').value);
+    if (!ex) return;
+    const res = CW.asm.assemble(ex.source);
+    addContender({ name: ex.name, color: ex.color, cells: res.cells, start: res.start }, 'exemple');
+  });
+
+  // ======================================================================
+  // Démarrage
+  // ======================================================================
+  function init() {
+    state.field = new CW.Field($('#field'));
+    state.field.onHover = inspect;
+    window.addEventListener('resize', () => { state.field.resize(); state.field.syncCows(true); });
+
+    $('#playBtn').addEventListener('click', () => setRunning(!state.running));
+    $('#stepBtn').addEventListener('click', stepOnce);
+    $('#resetBtn').addEventListener('click', () => install());
+    const speed = $('#speed');
+    const applySpeed = () => { state.speed = +speed.value; $('#speedLabel').textContent = SPEED_LABELS[state.speed]; };
+    speed.addEventListener('input', applySpeed);
+    applySpeed();
+    $('#numbersChk').addEventListener('change', e => { state.field.showNumbers = e.target.checked; });
+    document.addEventListener('keydown', e => {
+      if (e.target.matches('input, textarea, select') || !$('#tab-pre').classList.contains('active')) return;
+      if (e.code === 'Space') { e.preventDefault(); setRunning(!state.running); }
+      if (e.key === 'n' || e.key === 'ArrowRight') stepOnce();
+    });
+
+    CW.drawCowIcon($('#brandCow'), '#d0342c');
+    CW.renderManual($('#manual'));
+    renderExamples();
+    buildPalette();
+
+    code.value = localStorage.getItem('cw-code') || DEFAULT_CODE;
+    $('#progName').value = localStorage.getItem('cw-name') || 'Marguerite';
+    $('#progColor').value = localStorage.getItem('cw-color') || '#d0342c';
+    setSound(localStorage.getItem('cw-sound') !== '0');
+
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem('cw-contenders') || 'null'); } catch (e) { saved = null; }
+    if (Array.isArray(saved) && saved.length) {
+      state.contenders = saved.filter(c => Array.isArray(c.cells) && c.cells.length).slice(0, MAX_CONTENDERS);
+      state.contenders.forEach(c => { c.uid = ++state.uid; });
+    } else {
+      ['bouze-land', 'jumping-jack-flash'].forEach(id => {
+        const ex = CW.EXAMPLES.find(e => e.id === id);
+        const res = CW.asm.assemble(ex.source);
+        state.contenders.push({ uid: ++state.uid, name: ex.name, color: ex.color, cells: res.cells, start: res.start, origin: 'exemple' });
+      });
+    }
+    install();
+    refreshEditor();
+    requestAnimationFrame(ts => { state.last = ts; frame(ts); });
+  }
+
+  init();
+})();
