@@ -15,23 +15,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  # Tests + préparation du site. Le paquet n'est envoyé qu'ici, une seule fois :
+  # relancer uniquement le déploiement ne crée donc jamais de doublon.
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node tests/run.js
-
-  deploy:
-    needs: test
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
+      - name: Tests
+        run: node tests/run.js
       - name: Préparer le site
         run: |
           mkdir _site
@@ -41,5 +35,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
