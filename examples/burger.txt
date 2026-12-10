@@ -1,0 +1,13 @@
+debut:   MOV     fin, R2         ; Huu = je renifle à partir de ma fin
+         MOV     340, R3         ; Huuu = je regarde 340 cases au plus
+renifle: ADD     1, R2
+         SIEGAL  [R2], BURGER    ; un burger ici ?
+         SAUT    trouve          ; oui !
+         DECSAUT renifle, R3     ; non : case suivante
+         SAUT    debut           ; rien en vue : on recommence
+trouve:  MOV     R2, R3
+         ADD     1, R3           ; Huuu = la case juste après le burger
+         COPIE   retour, [R3], 2 ; on y pose « retour à la maison »
+         SAUT    [R2]            ; et on fonce manger le burger !
+retour:  SAUT    debut           ; (modèle à recopier, jamais exécuté ici)
+fin:

@@ -143,7 +143,7 @@
     const k = op;
     switch (k) {
       case 0: noise({ freq: 2500, type: 'bandpass', q: 3, dur: 0.06, gain: 0.05 }); break; // scrountch
-      case 1: // Prrt
+      case 1: // Prout
         noise({ freq: 180, freqEnd: 70, type: 'lowpass', q: 8, dur: 0.35, gain: 0.5 });
         tone({ type: 'sawtooth', freq: 70, freqEnd: 45, dur: 0.3, gain: 0.12 });
         break;
@@ -152,27 +152,29 @@
         tone({ freq: 1320, dur: 0.12, gain: 0.12, at: 0.18 });
         tone({ freq: 1760, dur: 0.2, gain: 0.12, at: 0.27 });
         break;
-      case 3: moo({ pitch: base, dur: 0.32, shape: ['m', 'eu', 'eu'], bend: 0.8 }); break; // Meuh
-      case 4: // Meuhmeuh
+      case 3: moo({ pitch: base, dur: 0.32, shape: ['m', 'eu', 'eu'], bend: 0.8 }); break; // m
+      case 4: // M : copier
         moo({ pitch: base, dur: 0.22, shape: ['m', 'eu'], bend: 0.9 });
         moo({ pitch: base * 1.1, dur: 0.26, shape: ['m', 'eu'], bend: 0.8, at: 0.22 });
         break;
-      case 5: case 6: case 7: case 8: case 9: // Gromf : grognement grave
+      case 5: case 6: case 7: case 8: case 9: // Mm, mm, Mmm… : grognement grave
         moo({ pitch: base * 0.55 * (1 + (k - 5) * 0.06), dur: 0.18 + (k - 5) * 0.03, shape: ['r', 'o', 'm'], bend: 0.85, gain: 0.4 });
         noise({ freq: 300, dur: 0.12, gain: 0.08 });
         break;
-      case 10: moo({ pitch: base, dur: 0.38, shape: ['m', 'eu', 'u'], bend: 1.45 }); break; // Meuh? (monte : question)
-      case 11: case 12: case 13: case 14: // Mooow : saut
+      case 10: // MM : on s'installe, petit meuglement satisfait
+        moo({ pitch: base * 1.1, dur: 0.18, shape: ['m', 'm'], bend: 1.0, gain: 0.25 });
+        moo({ pitch: base * 0.9, dur: 0.3, shape: ['m', 'eu', 'u'], bend: 0.85, gain: 0.3, at: 0.17 });
+        break;
+      case 11: case 12: case 13: case 14: // mmmm… : saut
         moo({ pitch: base * 0.9, dur: 0.4, shape: ['m', 'o', 'ou', 'u'], bend: 1.6, gain: 0.32 });
         tone({ type: 'triangle', freq: 300, freqEnd: 900, dur: 0.18, gain: 0.08, at: 0.1 });
         break;
-      case 15: case 16: case 17: // Rumph
+      case 15: case 16: case 17: // mmmmm… : comparaison
         moo({ pitch: base * 0.7, dur: 0.16, shape: ['r', 'u', 'm'], bend: 0.9, gain: 0.3 });
         break;
-      case 18: // Veuh : un veau !
+      case 18: // mM : un veau !
         moo({ pitch: base * 2, dur: 0.45, shape: ['e', 'eu', 'u'], bend: 0.9, gain: 0.3 });
         break;
-      case 19: moo({ pitch: base * 1.1, dur: 0.25, shape: ['ou', 'ou'], bend: 1.2, gain: 0.25 }); break; // Ouh
       default: break; // incompréhensible : la vache avance en silence
     }
   }

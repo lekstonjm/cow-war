@@ -6,12 +6,12 @@ Les vaches broutent le ruban, sautent, lisent, écrivent, calculent, recopient d
 et lancent des **bouses** pour embourber les vaches adverses. Le langage machine s'écrit en **meuglements**.
 
 ```
-debut:   Ouh       fin Roo           ; Roo = l'adresse juste après mon programme
-boucle:  Meuh?     Mmmmeeeeee! Ro    ; Ro  = un nombre au hasard (0..359)
-         Gromf     Roo Ro            ; compté depuis ma fin : je ne me vise jamais
-         Meuh      Prrt! @Ro         ; Prrt ! une bouse là-bas
-         Moow      boucle            ; et on recommence
-fin:
+O    m     Ooo Huu           ; Huu = la distance jusqu'à ma fin
+Oo   m     eeeuuuuu? Hu      ; Hu  = un nombre au hasard (0 à 349)
+     Mm    Huu Hu            ; Hu  = Hu + Huu : je vise après ma fin
+     m     Prout wHu         ; Prout ! une bouse là-bas
+     mmmm  Oo                ; et on recommence
+Ooo
 ```
 
 ## Jouer
@@ -44,29 +44,38 @@ qui exige `https` ou `localhost`.)
 ## La machine
 
 - Ruban circulaire de 400 cases, chaque case contient un entier.
-- Une instruction = une case de code `op + 100·modeA + 1000·modeB + 10000·modeC`, suivie de ses opérandes.
-- Modes : relatif, immédiat (`#` / `!`), absolu (`*`), indirect (`@`), estomac (registre), par l'estomac (`@Ro`).
-- Quatre registres : les quatre estomacs (Panse `Ro`, Bonnet `Roo`, Feuillet `Rooo`, Caillette `Roooo`).
-- Entier incompréhensible → la vache avance. **Bouse** (1) → elle est éliminée. **Burger** (2) → +1 point
+- Une instruction = une case d'action `op + 100·modeA + 1000·modeB + 10000·modeC`, suivie de ses opérandes.
+- Chaque vache a une **maison** (au départ le début de son programme) : toutes ses adresses sont comptées depuis
+  sa maison. `MM` l'installe ailleurs.
+- Quatre registres : les quatre estomacs (Panse `Hu`, Bonnet `Huu`, Feuillet `Huuu`, Caillette `Huuuu`).
+- Entier incompréhensible → la vache avance. **Bouse** (`Prout`, 1) → elle est éliminée. **Burger** (`Miam`, 2) → +1 point
   s'il a été semé par le fermier (ceux écrits par les vaches sont en plastique).
+
+## Le langage meuglé
+
+**Les actions** sont des `m` : le nombre de lettres et la casse de chacune choisissent l'action.
 
 | Meuglement | Clair | Effet |
 |---|---|---|
-| `Hmm` | `HERBE` | rien, on avance |
-| `Prrt` | `BOUSE` | embourbée ! |
-| `Miam` | `BURGER` | +1 point |
-| `Meuh A B` | `MOV` | B ← A |
-| `Meuhmeuh A B C` | `COPIE` | copie C cases de A vers B |
-| `Gromf` … `Grooooomf` | `ADD SUB MUL DIV MOD` | arithmétique (le nombre de *o* choisit l'opération) |
-| `Meuh? A B` | `HASARD` | B ← hasard(A) |
-| `Moow` … `Moowwww` | `SAUT SAUTZ SAUTNZ DECSAUT` | sauts (le nombre de *w* choisit la condition) |
-| `Rumph` … `Ruuumph` | `SIEGAL SIDIFF SIINF` | exécute la suite seulement si A = B, A ≠ B, A < B |
-| `Veuh A` | `VEAU` | met bas un veau (nouvelle tête) en A |
-| `Ouh A B` | `OU` | B ← adresse absolue de A |
+| `m A B` / `M A B C` | `MOV` / `COPIE` | B ← A / copie C cases de A vers B |
+| `Mm` / `mm` | `ADD` / `SUB` | B ← B + A / B ← B − A |
+| `Mmm` / `mmm` / `mmM` | `MUL` / `DIV` / `MOD` | multiplier / quotient / reste |
+| `mM A` / `MM` | `VEAU` / `INSTALLE` | mettre bas un veau en A / s'installer ici |
+| `mmmm A` | `SAUT` | sauter en A |
+| `Mmmm` / `MMmm` / `MMMm` | `SAUTZ` / `SAUTNZ` / `DECSAUT` | sauter si zéro / si non zéro / décrémenter et sauter si non zéro |
+| `mmmmm` / `Mmmmm` / `MMmmm` | `SIEGAL` / `SIDIFF` / `SIINF` | exécuter la suite seulement si A = B / A ≠ B / A < B |
+| `Hmm` / `Prout` / `Miam` | `HERBE` / `BOUSE` / `BURGER` | rien / embourbée ! / +1 point |
 | `Foin n…` | `DATA` | nombres bruts |
 
-**Nombres meuglés** : `M` = positif, `m` = négatif, puis chaque `m` vaut 100, chaque `e` 10, chaque `u` 1 :
-`Meeeuuuu` = 34, `mmmmeuuu` = −313, `M` = 0.
+**Les valeurs** : `e` = 100, `u` = 10, `h` = 1 (`eeeuuuuu` = 350, `uh` = 11) ; une majuscule en tête rend le
+nombre négatif (`Uhh` = −12) ; `Hmm` = 0 ; `?` derrière une valeur la tire au hasard (`eeeuuuuu?`).
+
+**Les étiquettes** : `O`, `Oo`, `Ooo`… en début de ligne ; ailleurs elles valent leur distance depuis le début du programme.
+
+**Les adresses** : `w` (en avant) ou `W` (en arrière) devant une valeur, une étiquette ou un estomac, comptées depuis
+la maison : `wHu`, `Wuu`, `weee?`, `wOoo`. En clair : `[R1]`, `[-20]`, `[300?]`, `[fin]`.
+
+Tout peut se coller quand ce n'est pas ambigu : `Oo m Prout wHu` s'écrit aussi `OomProutwHu`.
 
 Tous les sons (meuglements, *prrt*, *miam*, *mooow* des sauts) sont synthétisés en Web Audio.
 
@@ -76,7 +85,7 @@ Tous les sons (meuglements, *prrt*, *miam*, *mooow* des sauts) sont synthétisé
 |---|---|
 | `js/vm.js` | la machine : ruban, vaches, instructions, tours de jeu |
 | `js/asm.js` | l'assembleur meuglant, la traduction clair ⇄ meuglement, le format des QR codes |
-| `js/examples.js` | le grimoire |
+| `js/examples.js` | le grimoire (généré par `node tools/gen-examples.js` depuis les sources en clair de `examples/`) |
 | `js/render.js` | le pré en canvas (ruban en serpentin, vaches, sauts, bulles) |
 | `js/audio.js` | la chorale (synthèse des meuglements) |
 | `js/manual.js` | le manuel |

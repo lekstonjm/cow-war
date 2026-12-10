@@ -10,16 +10,15 @@
   const SPEEDS = [1, 2, 4, 8, 15, 30, 60, 150, 400, 1000, 3000];
   const SPEED_LABELS = ['1 /s', '2 /s', '4 /s', '8 /s', '15 /s', '30 /s', '60 /s', '150 /s', '400 /s', '1000 /s', 'tempête'];
   const PALETTE = ['#d0342c', '#2c6fbb', '#e0a106', '#3c8d40', '#7d3cb5', '#e06aa8', '#16a2a2', '#8e5a2b', '#222222', '#ff7f2a'];
-  const DEFAULT_CODE = `; MA PREMIÈRE VACHE — elle broute, renifle et lance des bouses.
+  const DEFAULT_CODE = `; MA PREMIÈRE VACHE — elle lance des bouses par rafales.
 ; Modifie-moi, puis clique sur « Envoyer au pré » !
-debut:   Ouh       fin Roo           ; Roo = l'adresse juste après moi
-         Meuh      Meu! Rooo         ; Rooo = 11 tirs avant de bouger
-tir:     Meuh?     Mmmeeeeeee! Ro    ; Ro = un nombre au hasard (0..269)
-         Gromf     Roo Ro            ; compté depuis ma fin
-         Meuh      Prrt! @Ro         ; Prrt ! une bouse là-bas
-         Moowwww   tir Rooo          ; on recommence 11 fois...
-         Moow      debut             ; ...puis tout depuis le début
-fin:
+O     m     uh Huuu          ; Huuu = 11 tirs avant de recommencer
+Oo    m     eeuuuuuuu? Hu    ; Hu = un nombre au hasard (0 à 269)
+      Mm    Ooo Hu           ; compté après ma fin : je ne me vise pas
+      m     Prout wHu        ; Prout ! une bouse là-bas
+      MMMm  Oo Huuu          ; on recommence 11 fois...
+      mmmm  O                ; ...puis tout depuis le début
+Ooo
 `;
 
   const state = {
@@ -83,7 +82,7 @@ fin:
   }
 
   function saveContenders() {
-    try { localStorage.setItem('cw-contenders', JSON.stringify(state.contenders)); } catch (e) { /* tant pis */ }
+    try { localStorage.setItem('cw-contenders-v2', JSON.stringify(state.contenders)); } catch (e) { /* tant pis */ }
   }
 
   // ======================================================================
@@ -164,7 +163,7 @@ fin:
       if (cow) {
         const d = CW.asm.describeCell(m.core, cow.pc);
         li.querySelector('.now').innerHTML = `<span title="case ${cow.pc}">▸ ${cow.pc}</span> <i>${esc(d.moo)}</i> <span style="opacity:.6">(${esc(d.clair)})</span>`;
-        li.querySelector('.regs').textContent = cow.regs.map((r, k) => 'R' + 'o'.repeat(k + 1) + '=' + r).join('  ');
+        li.querySelector('.regs').textContent = '🏠' + cow.home + '  ' + cow.regs.map((r, k) => 'H' + 'u'.repeat(k + 1) + '=' + r).join('  ');
       } else {
         li.querySelector('.now').textContent = '💩 embourbée';
         li.querySelector('.regs').textContent = '';
@@ -192,7 +191,7 @@ fin:
     const nPlayers = Math.max(1, m.alivePlayers().length + (ev.eliminated ? 1 : 0));
     const duration = animate ? Math.min(650, (1000 / sps) * nPlayers * 0.92) : 0;
     const def = ev.op >= 0 ? CW.OPS[ev.op] : null;
-    let word = def && ev.op !== CW.OP.HERBE ? def.moo : null;
+    let word = def && ev.op !== CW.OP.HERBE ? (animate && ev.cells ? CW.asm.disassemble(ev.cells, { wrap: true })[0].moo : def.moo) : null;
     if (ev.died) word = 'Meuuuh… 💩';
     if (animate) state.field.onEvent(ev, duration, word);
     else {
@@ -332,7 +331,7 @@ fin:
       : '<p class="hint">Rien pour l\'instant.</p>';
     CW.drawCowIcon($('#editorCow'), $('#progColor').value);
     try {
-      localStorage.setItem('cw-code', src);
+      localStorage.setItem('cw-code-v2', src);
       localStorage.setItem('cw-name', $('#progName').value);
       localStorage.setItem('cw-color', $('#progColor').value);
     } catch (e) { /* ignore */ }
@@ -363,13 +362,16 @@ fin:
     const pal = $('#palette');
     const items = CW.OPS.map(o => ({ t: o.moo, title: o.name + ' — ' + o.desc, op: o.code }));
     items.push({ t: 'Foin', title: 'DATA — pose des nombres bruts sur le ruban' });
-    ['Ro', 'Roo', 'Rooo', 'Roooo'].forEach((r, i) => items.push({ t: r, title: 'Estomac ' + (i + 1) + ' : ' + CW.REG_NAMES[i] }));
-    items.push({ t: 'Prrt!', title: 'La valeur BOUSE (1), à lancer avec Meuh' });
+    ['Hu', 'Huu', 'Huuu', 'Huuuu'].forEach((r, i) => items.push({ t: r, title: 'Estomac ' + (i + 1) + ' : ' + CW.REG_NAMES[i] }));
+    items.push({ t: 'w', title: 'Adresse en avant : wHu = la case à Hu cases après la maison', raw: true });
+    items.push({ t: 'W', title: 'Adresse en arrière : Wuu = la case 20 cases avant la maison', raw: true });
+    items.push({ t: '?', title: 'Hasard : eee? = un nombre au hasard entre 0 et 299', raw: true });
+    items.push({ t: 'O', title: 'Étiquette : O, Oo, Ooo… en début de ligne', raw: true });
     items.forEach(it => {
       const b = document.createElement('button');
       b.textContent = it.t; b.title = it.title;
       b.addEventListener('click', () => {
-        insertAtCursor(it.t + ' ');
+        insertAtCursor(it.raw ? it.t : it.t + ' ');
         if (it.op != null) CW.audio.playOp(it.op, 0);
       });
       pal.appendChild(b);
@@ -592,13 +594,13 @@ fin:
     renderExamples();
     buildPalette();
 
-    code.value = localStorage.getItem('cw-code') || DEFAULT_CODE;
+    code.value = localStorage.getItem('cw-code-v2') || DEFAULT_CODE;
     $('#progName').value = localStorage.getItem('cw-name') || 'Marguerite';
     $('#progColor').value = localStorage.getItem('cw-color') || '#d0342c';
     setSound(localStorage.getItem('cw-sound') !== '0');
 
     let saved = null;
-    try { saved = JSON.parse(localStorage.getItem('cw-contenders') || 'null'); } catch (e) { saved = null; }
+    try { saved = JSON.parse(localStorage.getItem('cw-contenders-v2') || 'null'); } catch (e) { saved = null; }
     if (Array.isArray(saved) && saved.length) {
       state.contenders = saved.filter(c => Array.isArray(c.cells) && c.cells.length).slice(0, MAX_CONTENDERS);
       state.contenders.forEach(c => { c.uid = ++state.uid; });

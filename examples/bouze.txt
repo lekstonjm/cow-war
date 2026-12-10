@@ -1,0 +1,6 @@
+debut:   MOV     fin, R2         ; Huu = la distance jusqu'à ma fin
+boucle:  MOV     350?, R1        ; Hu = un nombre au hasard (0 à 349)
+         ADD     R2, R1          ; compté après ma fin : je ne me vise jamais
+         MOV     BOUSE, [R1]     ; Prout ! une bouse là-bas
+         SAUT    boucle          ; et on recommence, sans fin
+fin:

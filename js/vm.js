@@ -3,17 +3,27 @@
  * Machine virtuelle : un ruban d'herbe circulaire, des vaches têtes de lecture.
  *
  * Chaque case du ruban contient un entier.
- * Une instruction occupe 1 + n cases : la case "opcode" puis ses n opérandes.
+ * Une instruction occupe 1 + n cases : la case "action" puis ses n opérandes.
  *
- *   opcode = op + 100*modeA + 1000*modeB + 10000*modeC
+ *   action = op + 100*modeA + 1000*modeB + 10000*modeC
  *
- * Modes d'adressage :
- *   0 RELATIF   : adresse = pc + v
- *   1 IMMEDIAT  : valeur = v
- *   2 ABSOLU    : adresse = v
- *   3 REGISTRE  : valeur = estomac[v]   (cible de saut : adresse absolue estomac[v])
- *   4 INDIRECT  : p = pc + v ; adresse = p + ruban[p]
- *   5 REG-INDIR : adresse = estomac[v] (absolue)
+ * Chaque vache a une MAISON (au départ : le début de son programme). Toutes les
+ * adresses sont comptées depuis la maison. L'action MM (INSTALLE) déménage la
+ * maison sur la case courante.
+ *
+ * Modes des opérandes :
+ *   0 VALEUR        n
+ *   1 VALEUR ?      hasard(n)
+ *   2 ESTOMAC       R[n]
+ *   3 ESTOMAC ?     hasard(R[n])
+ *   4 w n           case maison + n
+ *   5 W n           case maison − n
+ *   6 w R           case maison + R[n]
+ *   7 W R           case maison − R[n]
+ *   8 w n?          case maison + hasard(n)
+ *   9 W n?          case maison − hasard(n)
+ * Quand une instruction a besoin d'une adresse (saut, copie, destination…) et
+ * qu'on lui donne une simple valeur v, l'adresse est maison + v.
  *
  * Une vache qui tombe sur un entier qu'elle ne sait pas interpréter avance d'une case.
  */
@@ -21,31 +31,30 @@
   'use strict';
   const CW = root.CW = root.CW || {};
 
-  const MODE = { REL: 0, IMM: 1, ABS: 2, REG: 3, IND: 4, RIND: 5 };
-  const MODE_COUNT = 6;
+  const MODE = { VAL: 0, VALR: 1, REG: 2, REGR: 3, FWD: 4, BWD: 5, FWDR: 6, BWDR: 7, FWDRND: 8, BWDRND: 9 };
+  const MODE_COUNT = 10;
 
-  // code, mnémonique, meuglement canonique, arité, description
+  // code, mnémonique, action meuglée, arité, description
   const OPS = [
-    { code: 0,  name: 'HERBE',   moo: 'Hmm',       arity: 0, glyph: '',   desc: "De l'herbe. La vache broute et avance d'une case." },
-    { code: 1,  name: 'BOUSE',   moo: 'Prrt',      arity: 0, glyph: '💩', desc: 'Une bouse ! La vache qui marche dedans est embourbée : elle est éliminée.' },
-    { code: 2,  name: 'BURGER',  moo: 'Miam',      arity: 0, glyph: '🍔', desc: "Un burger. La vache le mange (+1 point s'il vient du fermier) et avance." },
-    { code: 3,  name: 'MOV',     moo: 'Meuh',      arity: 2, glyph: '→',  desc: 'B ← A. Copie une valeur (une seule case).' },
-    { code: 4,  name: 'COPIE',   moo: 'Meuhmeuh',  arity: 3, glyph: '⧉',  desc: 'Copie C cases contiguës de A vers B (64 max).' },
-    { code: 5,  name: 'ADD',     moo: 'Gromf',     arity: 2, glyph: '+',  desc: 'B ← B + A' },
-    { code: 6,  name: 'SUB',     moo: 'Groomf',    arity: 2, glyph: '−',  desc: 'B ← B − A' },
-    { code: 7,  name: 'MUL',     moo: 'Grooomf',   arity: 2, glyph: '×',  desc: 'B ← B × A' },
-    { code: 8,  name: 'DIV',     moo: 'Groooomf',  arity: 2, glyph: '÷',  desc: 'B ← B ÷ A (division entière ; par zéro : rien ne se passe)' },
-    { code: 9,  name: 'MOD',     moo: 'Grooooomf', arity: 2, glyph: '%',  desc: 'B ← B modulo A (par zéro : rien ne se passe)' },
-    { code: 10, name: 'HASARD',  moo: 'Meuh?',     arity: 2, glyph: '🎲', desc: 'B ← nombre au hasard entre 0 et A−1 (A ≤ 0 : taille du ruban).' },
-    { code: 11, name: 'SAUT',    moo: 'Moow',      arity: 1, glyph: '↷',  desc: 'La vache saute en A.' },
-    { code: 12, name: 'SAUTZ',   moo: 'Mooww',     arity: 2, glyph: '↷0', desc: 'Saute en A si B vaut 0.' },
-    { code: 13, name: 'SAUTNZ',  moo: 'Moowww',    arity: 2, glyph: '↷≠', desc: 'Saute en A si B ne vaut pas 0.' },
-    { code: 14, name: 'DECSAUT', moo: 'Moowwww',   arity: 2, glyph: '↷−', desc: 'B ← B − 1, puis saute en A si B ne vaut pas 0.' },
-    { code: 15, name: 'SIEGAL',  moo: 'Rumph',     arity: 2, glyph: '=?', desc: "Si A = B, exécute l'instruction suivante, sinon l'enjambe." },
-    { code: 16, name: 'SIDIFF',  moo: 'Ruumph',    arity: 2, glyph: '≠?', desc: "Si A ≠ B, exécute l'instruction suivante, sinon l'enjambe." },
-    { code: 17, name: 'SIINF',   moo: 'Ruuumph',   arity: 2, glyph: '<?', desc: "Si A < B, exécute l'instruction suivante, sinon l'enjambe." },
-    { code: 18, name: 'VEAU',    moo: 'Veuh',      arity: 1, glyph: '🐄', desc: 'Met bas un veau en A : une nouvelle tête de lecture pour le troupeau (8 max).' },
-    { code: 19, name: 'OU',      moo: 'Ouh',       arity: 2, glyph: '📍', desc: "B ← adresse absolue de A (« où est A ? »)." },
+    { code: 0,  name: 'HERBE',    moo: 'Hmm',   arity: 0, glyph: '',   desc: "De l'herbe. La vache broute et avance d'une case." },
+    { code: 1,  name: 'BOUSE',    moo: 'Prout', arity: 0, glyph: '💩', desc: 'Une bouse ! La vache qui marche dedans est embourbée : elle est éliminée.' },
+    { code: 2,  name: 'BURGER',   moo: 'Miam',  arity: 0, glyph: '🍔', desc: "Un burger. La vache le mange (+1 point s'il vient du fermier) et avance." },
+    { code: 3,  name: 'MOV',      moo: 'm',     arity: 2, glyph: '→',  desc: 'Déplacer : B ← A (une seule case ou un estomac).' },
+    { code: 4,  name: 'COPIE',    moo: 'M',     arity: 3, glyph: '⧉',  desc: 'Copier C cases contiguës de A vers B (64 max).' },
+    { code: 5,  name: 'ADD',      moo: 'Mm',    arity: 2, glyph: '+',  desc: 'Ajouter : B ← B + A' },
+    { code: 6,  name: 'SUB',      moo: 'mm',    arity: 2, glyph: '−',  desc: 'Soustraire : B ← B − A' },
+    { code: 7,  name: 'MUL',      moo: 'Mmm',   arity: 2, glyph: '×',  desc: 'Multiplier : B ← B × A' },
+    { code: 8,  name: 'DIV',      moo: 'mmm',   arity: 2, glyph: '÷',  desc: 'Diviser : B ← quotient de B par A (par zéro : rien ne se passe)' },
+    { code: 9,  name: 'MOD',      moo: 'mmM',   arity: 2, glyph: '%',  desc: 'Reste : B ← reste de B par A (par zéro : rien ne se passe)' },
+    { code: 10, name: 'INSTALLE', moo: 'MM',    arity: 0, glyph: '🏠', desc: "S'installer ici : la maison de la vache devient cette case. Toutes ses adresses sont comptées depuis sa maison." },
+    { code: 11, name: 'SAUT',     moo: 'mmmm',  arity: 1, glyph: '↷',  desc: 'Sauter en A.' },
+    { code: 12, name: 'SAUTZ',    moo: 'Mmmm',  arity: 2, glyph: '↷0', desc: 'Sauter en A si B vaut zéro.' },
+    { code: 13, name: 'SAUTNZ',   moo: 'MMmm',  arity: 2, glyph: '↷≠', desc: 'Sauter en A si B ne vaut pas zéro.' },
+    { code: 14, name: 'DECSAUT',  moo: 'MMMm',  arity: 2, glyph: '↷−', desc: 'B ← B − 1, puis sauter en A si B ne vaut pas zéro.' },
+    { code: 15, name: 'SIEGAL',   moo: 'mmmmm', arity: 2, glyph: '=?', desc: "Si A = B, exécuter l'instruction suivante, sinon l'enjamber." },
+    { code: 16, name: 'SIDIFF',   moo: 'Mmmmm', arity: 2, glyph: '≠?', desc: "Si A ≠ B, exécuter l'instruction suivante, sinon l'enjamber." },
+    { code: 17, name: 'SIINF',    moo: 'MMmmm', arity: 2, glyph: '<?', desc: "Si A < B, exécuter l'instruction suivante, sinon l'enjamber." },
+    { code: 18, name: 'VEAU',     moo: 'mM',    arity: 1, glyph: '🐄', desc: 'Mettre bas un veau en A : une nouvelle tête pour le troupeau (8 max). Il hérite des estomacs et de la maison de sa mère.' },
   ];
   const OP = {};
   OPS.forEach(o => { OP[o.name] = o.code; });
@@ -164,7 +173,7 @@
           alive: true,
           diedAt: null,
           cause: null,
-          cows: [this.newCow(pc, null, false)],
+          cows: [this.newCow(pc, null, false, base)],
           next: 0,
           executed: 0,
         });
@@ -172,8 +181,8 @@
       for (let b = 0; b < this.burgersStart; b++) this.spawnBurger();
     }
 
-    newCow(pc, regs, calf) {
-      return { id: ++this.cowId, pc, regs: regs ? regs.slice() : new Array(NREG).fill(0), calf: !!calf, prev: pc };
+    newCow(pc, regs, calf, home) {
+      return { id: ++this.cowId, pc, home: mod(home != null ? home : pc, this.size), regs: regs ? regs.slice() : new Array(NREG).fill(0), calf: !!calf, prev: pc };
     }
 
     burgerCount() {
@@ -212,26 +221,39 @@
     // ---- résolution des opérandes -------------------------------------
     raw(pc, i) { return this.core[mod(pc + 1 + i, this.size)]; }
 
+    bound(n) { return n > 0 ? n : this.size; }
+
+    /** Adresse désignée par un opérande (toujours comptée depuis la maison). */
     addrOf(cow, pc, mode, v) {
-      const n = this.size;
+      const h = cow.home;
+      let a;
       switch (mode) {
-        case MODE.REL: case MODE.IMM: return mod(pc + v, n);
-        case MODE.ABS: return mod(v, n);
-        case MODE.REG: case MODE.RIND: return mod(cow.regs[mod(v, NREG)], n);
-        case MODE.IND: { const p = mod(pc + v, n); return mod(p + this.core[p], n); }
+        case MODE.VAL: case MODE.FWD: a = h + v; break;
+        case MODE.VALR: case MODE.FWDRND: a = h + this.randInt(this.bound(v)); break;
+        case MODE.REG: case MODE.FWDR: a = h + cow.regs[mod(v, NREG)]; break;
+        case MODE.REGR: a = h + this.randInt(this.bound(cow.regs[mod(v, NREG)])); break;
+        case MODE.BWD: a = h - v; break;
+        case MODE.BWDR: a = h - cow.regs[mod(v, NREG)]; break;
+        case MODE.BWDRND: a = h - this.randInt(this.bound(v)); break;
+        default: a = h + v;
       }
-      return mod(pc + v, n);
+      return mod(a, this.size);
     }
 
+    /** Valeur désignée par un opérande. */
     read(cow, pc, mode, v) {
-      if (mode === MODE.IMM) return v;
-      if (mode === MODE.REG) return cow.regs[mod(v, NREG)];
+      switch (mode) {
+        case MODE.VAL: return v;
+        case MODE.VALR: return this.randInt(this.bound(v));
+        case MODE.REG: return cow.regs[mod(v, NREG)];
+        case MODE.REGR: return this.randInt(this.bound(cow.regs[mod(v, NREG)]));
+      }
       return this.core[this.addrOf(cow, pc, mode, v)];
     }
 
     store(cow, pc, mode, v, value, who, ev) {
       value = toInt(value);
-      if (mode === MODE.REG) { cow.regs[mod(v, NREG)] = value; return; }
+      if (mode === MODE.REG || mode === MODE.REGR) { cow.regs[mod(v, NREG)] = value; return; }
       const a = this.addrOf(cow, pc, mode, v);
       this.write(a, value, who);
       ev.writes.push(a);
@@ -256,6 +278,8 @@
       const ev = { player: pi, cow: cow.id, calf: cow.calf, from: pc, to: null, op: d ? d.op : -1, jump: false, writes: [], died: false, ate: false, natural: false, spawned: null, skipped: false };
       let next = mod(pc + 1, n);
       let dies = false;
+      ev.cells = [value];
+      if (d) for (let k = 0; k < d.def.arity; k++) ev.cells.push(this.raw(pc, k));
 
       if (d) {
         const m = d.modes;
@@ -296,12 +320,10 @@
             this.store(cow, pc, m[1], b, r, pi, ev);
             break;
           }
-          case OP.HASARD: {
-            let max = this.read(cow, pc, m[0], a);
-            if (max <= 0) max = n;
-            this.store(cow, pc, m[1], b, this.randInt(max), pi, ev);
+          case OP.INSTALLE:
+            cow.home = pc;
+            ev.home = pc;
             break;
-          }
           case OP.SAUT:
             next = this.addrOf(cow, pc, m[0], a); ev.jump = true;
             break;
@@ -327,15 +349,12 @@
           case OP.VEAU: {
             const at = this.addrOf(cow, pc, m[0], a);
             if (player.cows.length < MAX_HERD) {
-              const calf = this.newCow(at, cow.regs, true);
+              const calf = this.newCow(at, cow.regs, true, cow.home);
               player.cows.splice(player.next + 1, 0, calf);
               ev.spawned = { id: calf.id, pc: at };
             }
             break;
           }
-          case OP.OU:
-            this.store(cow, pc, m[1], b, this.addrOf(cow, pc, m[0], a), pi, ev);
-            break;
         }
       }
 

@@ -20,51 +20,53 @@ function machineWith(src, opts) {
   return m;
 }
 
-console.log('Nombres meuglés');
-test('exemples du manuel', () => {
-  assert.strictEqual(A.parseMooNumber('Meeeuuuu'), 34);
-  assert.strictEqual(A.parseMooNumber('mmmmeuuu'), -313);
-  assert.strictEqual(A.parseMooNumber('M'), 0);
-  assert.strictEqual(A.parseMooNumber('mu'), -1);
-  assert.strictEqual(A.parseMooNumber('Meuh'), null);
+console.log('Valeurs meuglées');
+test('e = 100, u = 10, h = 1 ; majuscule = négatif', () => {
+  assert.strictEqual(A.parseMooNumber('eeeuuuuu'), 350);
+  assert.strictEqual(A.parseMooNumber('uh'), 11);
+  assert.strictEqual(A.parseMooNumber('Uhh'), -12);
+  assert.strictEqual(A.parseMooNumber('hhh'), 3);
+  assert.strictEqual(A.parseMooNumber('ehu'), null);
 });
 test('aller-retour de -500 à 500', () => {
-  for (let v = -500; v <= 500; v++) assert.strictEqual(A.parseMooNumber(A.mooNumber(v)), v);
+  for (let v = -500; v <= 500; v++) {
+    const t = A.mooNumber(v);
+    assert.strictEqual(v === 0 ? 0 : A.parseMooNumber(t), v);
+    assert.deepStrictEqual(prog('m ' + t + ' Hu').cells, [2003, v, 0]);
+  }
 });
 
-console.log('Opcodes meuglés');
-test('répétitions', () => {
-  assert.strictEqual(A.opFromToken('Groommmfff'), CW.OP.SUB);
-  assert.strictEqual(A.opFromToken('Gromf'), CW.OP.ADD);
-  assert.strictEqual(A.opFromToken('Grooooomf'), CW.OP.MOD);
-  assert.strictEqual(A.opFromToken('Moooowwww'), CW.OP.DECSAUT);
-  assert.strictEqual(A.opFromToken('Mow'), CW.OP.SAUT);
-  assert.strictEqual(A.opFromToken('Ruuumph'), CW.OP.SIINF);
-  assert.strictEqual(A.opFromToken('Meuh?'), CW.OP.HASARD);
-  assert.strictEqual(A.opFromToken('Meuhmeuh'), CW.OP.COPIE);
-  assert.strictEqual(A.opFromToken('Prrrrrt'), CW.OP.BOUSE);
-  assert.strictEqual(A.opFromToken('mov'), CW.OP.MOV);
-  assert.strictEqual(A.opFromToken('Gromfff'), CW.OP.ADD);
-  assert.strictEqual(A.opFromToken('Groooooomf'), null);
+console.log('Actions meuglées');
+test('le tableau des actions', () => {
+  const want = { m: 'MOV', M: 'COPIE', Mm: 'ADD', mm: 'SUB', Mmm: 'MUL', mmm: 'DIV', mmM: 'MOD', MM: 'INSTALLE', mM: 'VEAU',
+    mmmm: 'SAUT', Mmmm: 'SAUTZ', MMmm: 'SAUTNZ', MMMm: 'DECSAUT', mmmmm: 'SIEGAL', Mmmmm: 'SIDIFF', MMmmm: 'SIINF' };
+  for (const [w, name] of Object.entries(want)) assert.strictEqual(A.ACTIONS[w], CW.OP[name], w);
+});
+test('action inconnue', () => {
+  assert.ok(/action inconnue/.test(A.assemble('mMmM Hu').errors[0].msg));
 });
 
 console.log('Assembleur');
-test('encodage des modes', () => {
-  const r = prog('MOV #BOUSE, @R1');
-  assert.deepStrictEqual(r.cells, [5103, 1, 0]);
-  assert.deepStrictEqual(prog('Meuh Prrt! @Ro').cells, [5103, 1, 0]);
-  assert.deepStrictEqual(prog('MOV *7, @3').cells, [3 + 200 + 4000, 7, 3]);
+test('le lanceur de bouses du manuel', () => {
+  const want = [2003, 14, 1, 2103, 350, 0, 2205, 1, 0, 6003, 1, 0, 11, 3];
+  assert.deepStrictEqual(prog('O    m Ooo Huu\nOo   m eeeuuuuu? Hu\n     Mm Huu Hu\n     m prout! wHu\n     mmmm Oo\nOoo').cells, want);
+  assert.deepStrictEqual(prog('OmOooHuu\nOomeeeuuuuu?Hu\n  MmHuuHu\n  mProutwHu\n  mmmmOo\nOoo').cells, want);
+  assert.deepStrictEqual(prog('debut: MOV fin, R2\nboucle: MOV 350?, R1\n ADD R2, R1\n MOV BOUSE, [R1]\n SAUT boucle\nfin:').cells, want);
 });
-test('étiquettes relatives et départ', () => {
-  const r = prog('x: DATA 5\ndebut: SAUT x');
-  assert.deepStrictEqual(r.cells, [5, 11, -1]);
-  assert.strictEqual(r.start, 1);
+test('adresses w / W', () => {
+  assert.deepStrictEqual(prog('m WHuu Hu').cells, [2703, 1, 0]);
+  assert.deepStrictEqual(prog('m wuu Hu').cells, [2403, 20, 0]);
+  assert.deepStrictEqual(prog('m Wuu Hu').cells, [2503, 20, 0]);
+  assert.deepStrictEqual(prog('m weee? Hu').cells, [2803, 300, 0]);
+  assert.deepStrictEqual(prog('MOV [-20], R1').cells, [2503, 20, 0]);
+  assert.deepStrictEqual(prog('mMiam wHu').cells, [6003, 2, 0]);
 });
 test('erreurs en français', () => {
-  const r = A.assemble('Meuh Mu\nBlabla 3\nSAUT nulle_part');
+  const r = A.assemble('m uu\nBlabla 3\nmmmm Ooooooo\nm Huuuuu Hu');
   assert.ok(r.errors.some(e => e.line === 1 && /attend 2/.test(e.msg)));
-  assert.ok(r.errors.some(e => e.line === 2 && /inconnue/.test(e.msg)));
+  assert.ok(r.errors.some(e => e.line === 2 && /action commence par m/.test(e.msg)));
   assert.ok(r.errors.some(e => e.line === 3 && /étiquette inconnue/.test(e.msg)));
+  assert.ok(r.errors.some(e => e.line === 4 && /quatre estomacs/.test(e.msg)));
 });
 test('traduction clair ⇄ meuglement conserve le programme', () => {
   for (const ex of CW.EXAMPLES) {
@@ -74,12 +76,20 @@ test('traduction clair ⇄ meuglement conserve le programme', () => {
     assert.deepStrictEqual(prog(A.translate(clair, 'moo')).cells, a, ex.name + ' (moo)');
   }
 });
+test('désassemblage', () => {
+  for (const ex of CW.EXAMPLES) {
+    const cells = prog(ex.source).cells;
+    const moo = A.disassemble(cells).map(l => l.moo).join('\n');
+    assert.deepStrictEqual(prog(moo).cells, cells, ex.name);
+  }
+});
 test('QR : pack / unpack', () => {
   const r = prog(CW.EXAMPLES[0].source);
   const p = A.unpack(A.pack({ name: 'Noiraude', color: '#222222', start: r.start, cells: r.cells }));
   assert.deepStrictEqual(p.cells, r.cells);
   assert.strictEqual(p.name, 'Noiraude');
   assert.throws(() => A.unpack('bonjour'));
+  assert.throws(() => A.unpack('CW1|x|#fff|0|1,2'), /ancienne version/);
 });
 
 console.log('Machine');
@@ -90,46 +100,65 @@ test('une instruction incomprise fait avancer', () => {
   assert.strictEqual(ev.to, CW.mod(ev.from + 1, m.size));
 });
 test('la bouse élimine', () => {
-  const m = machineWith('BOUSE');
+  const m = machineWith('Prout');
   m.step();
   assert.strictEqual(m.over, true);
   assert.strictEqual(m.result.reason, 'solo-mort');
 });
 test('burger du fermier = 1 point, burger en plastique = 0', () => {
-  const m = machineWith('MOV #BURGER, 3\nHERBE\nHERBE\nHERBE');
-  m.step(); // écrit un burger en plastique en +3
-  const pc = m.players[0].cows[0].pc;
-  m.core[CW.mod(pc + 1, m.size)] = CW.OP.BURGER; m.natural[CW.mod(pc + 1, m.size)] = 1;
+  const m = machineWith('m Miam whhhh\nHmm\nHmm\nHmm');
+  m.step(); // écrit un burger en plastique en maison + 4
+  const home = m.players[0].cows[0].home;
+  m.core[CW.mod(home + 3, m.size)] = CW.OP.BURGER; m.natural[CW.mod(home + 3, m.size)] = 1;
   m.step(); m.step(); m.step();
   assert.strictEqual(m.players[0].score, 1);
 });
-test('SAUT, DECSAUT, SIEGAL', () => {
-  const m = machineWith('MOV #3, R1\nb: DECSAUT b, R1\nSIEGAL R1, #0\nSAUT 0');
-  for (let i = 0; i < 6; i++) m.step();
+test('sauts, décompte et comparaison', () => {
+  const m = machineWith('m hhh Hu\nO MMMm O Hu\nmmmmm Hu Hmm\nmmmm Hmm');
+  for (let i = 0; i < 5; i++) m.step();
   const c = m.players[0].cows[0];
   assert.strictEqual(c.regs[0], 0);
-  assert.strictEqual(m.core[c.pc], CW.OP.SAUT); // SIEGAL vrai : on exécute la suite
+  assert.strictEqual(m.core[c.pc] % 100, CW.OP.SAUT); // mmmmm vrai : on exécute la suite
+  m.step();
+  assert.strictEqual(c.pc, c.home); // mmmm Hmm : retour à la maison
 });
-test('COPIE recopie un bloc', () => {
-  const m = machineWith('COPIE 0, 10, #4');
+test('les adresses sont comptées depuis la maison', () => {
+  const m = machineWith('m hhhhh Hu\nm uuu wHu\nm h Whh');
+  m.step(); m.step(); m.step();
+  const base = m.players[0].base;
+  assert.strictEqual(m.core[CW.mod(base + 5, m.size)], 30);
+  assert.strictEqual(m.core[CW.mod(base - 2, m.size)], 1);
+});
+test('MM : la vache s\'installe ailleurs', () => {
+  const m = machineWith('Hmm\nHmm\nMM\nm hh wh');
+  m.step(); m.step(); m.step();
+  const c = m.players[0].cows[0];
+  assert.strictEqual(c.home, CW.mod(m.players[0].base + 2, m.size));
+  m.step();
+  assert.strictEqual(m.core[CW.mod(c.home + 1, m.size)], 2);
+});
+test('M recopie un bloc', () => {
+  const m = machineWith('M Hmm uu hhhh');
   const base = m.players[0].base;
   m.step();
-  for (let k = 0; k < 4; k++) assert.strictEqual(m.core[CW.mod(base + 10 + k, m.size)], m.core[CW.mod(base + k, m.size)]);
+  for (let k = 0; k < 4; k++) assert.strictEqual(m.core[CW.mod(base + 20 + k, m.size)], m.core[CW.mod(base + k, m.size)]);
 });
-test('VEAU ajoute une tête au troupeau', () => {
-  const m = machineWith('VEAU 2\nHERBE\nHERBE');
+test('mM : un veau hérite de la maison', () => {
+  const m = machineWith('mM hh\nHmm\nHmm');
   m.step();
+  const [mere, veau] = m.players[0].cows;
   assert.strictEqual(m.players[0].cows.length, 2);
+  assert.strictEqual(veau.home, mere.home);
+  assert.strictEqual(veau.pc, CW.mod(mere.home + 2, m.size));
 });
-test('OU donne l\'adresse absolue', () => {
-  const m = machineWith('OU 5, R2');
-  m.step();
-  assert.strictEqual(m.players[0].cows[0].regs[1], CW.mod(m.players[0].base + 5, m.size));
+test('le hasard ? reste dans ses bornes', () => {
+  const m = machineWith('O m uuu? Hu\nmmmm O');
+  for (let i = 0; i < 200; i++) { m.step(); const r = m.players[0].cows[0].regs[0]; assert.ok(r >= 0 && r < 30); }
 });
 test('le ruban est circulaire', () => {
-  const m = machineWith('MOV #7, *-1');
+  const m = machineWith('m hhhhhhh Wh');
   m.step();
-  assert.strictEqual(m.core[m.size - 1], 7);
+  assert.strictEqual(m.core[CW.mod(m.players[0].base - 1, m.size)], 7);
 });
 
 console.log('Exemples');

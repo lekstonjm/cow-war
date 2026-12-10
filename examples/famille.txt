@@ -1,0 +1,8 @@
+debut:   VEAU    petit           ; un veau naît et part en transhumance
+boucle:  MOV     300?, R1        ; maman lance des bouses
+         ADD     fin, R1
+         MOV     BOUSE, [R1]
+         SAUT    boucle
+petit:   INSTALLE                ; le veau s'installe...
+         COPIE   0, 5, 5         ; ...et marche droit devant lui
+fin:

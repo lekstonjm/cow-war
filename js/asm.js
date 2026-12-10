@@ -1,22 +1,37 @@
 /*
  * COW WAR — l'assembleur meuglant.
  *
- * Deux écritures possibles, mélangeables à volonté :
+ * Deux écritures possibles, ligne par ligne :
  *
- *  En clair :     boucle:  MOV #BOUSE, @R1
- *  En meuglement: boucle:  Meuh Prrt! @Ro
+ *  Meuglement :  Oo   m Prout wHu         (ou collé : Oom Proutw Hu → Oo mProutwHu)
+ *  En clair   :  boucle: MOV BOUSE, [R1]
  *
- * Nombres meuglés :  la PREMIÈRE lettre donne le sens (M = vers l'avant/positif,
- *   m = vers l'arrière/négatif), puis chaque m supplémentaire vaut 100,
- *   chaque e vaut 10 et chaque u vaut 1.
- *     Meeeuuuu = +34     mmmmeuuu = −313     Muu = +2     M = 0
+ * ---- Le meuglement --------------------------------------------------------
+ *  L'ACTION est une suite de m : la casse de chaque lettre et le nombre de
+ *  lettres choisissent l'action (m déplacer, M copier, Mm ajouter, mm soustraire…).
+ *  Les mots Hmm (herbe), Prout (bouse), Miam (burger) et Foin (données) existent aussi.
  *
- * Opérandes :
- *   prefixe @           indirect ( @n : pointeur relatif, @Ro : adresse dans l'estomac )
- *   # ou suffixe !      valeur immédiate
- *   * (avant ou après)  adresse absolue
- *   R1..R4 / Ro..Roooo / Panse, Bonnet, Feuillet, Caillette : les 4 estomacs (registres)
- *   une étiquette       distance relative jusqu'à elle
+ *  Les VALEURS se comptent avec e (100), u (10) et h (1), dans cet ordre :
+ *     eeeuuuuu = 350     uh = 11     hhh = 3     Hmm = 0
+ *  Une majuscule en tête rend le nombre négatif :  Uhh = −12.
+ *  Une valeur suivie de ? est tirée au hasard :     eeeuuuuu? = hasard(350).
+ *  Prout et Miam valent les instructions bouse (1) et burger (2).
+ *
+ *  Les ÉTIQUETTES sont des O suivis de o : O, Oo, Ooo… En début de ligne,
+ *  elles marquent la ligne ; ailleurs, elles valent la distance depuis le début
+ *  du programme.
+ *
+ *  Les ESTOMACS (registres) : Hu, Huu, Huuu, Huuuu.
+ *
+ *  Les ADRESSES : w (en avant) ou W (en arrière) devant une valeur, une étiquette
+ *  ou un estomac. Elles sont comptées depuis la MAISON de la vache :
+ *     wHu = la case à Hu cases après la maison ;  Weee = 300 cases avant.
+ *
+ *  Tout peut être collé tant que ce n'est pas ambigu ; sinon on met une espace.
+ *
+ * ---- En clair --------------------------------------------------------------
+ *    MOV 350?, R1      ADD fin, R1      MOV BOUSE, [R1]     SAUT boucle
+ *  valeurs : 12, -12, 12?, R1, R1?, étiquette, BOUSE…  ; adresses : [12] [-12] [R1] [-R1] [12?] [fin]
  */
 (function (root) {
   'use strict';
@@ -35,8 +50,8 @@
     SUB: 6, RETIRE: 6,
     MUL: 7,
     DIV: 8,
-    MOD: 9,
-    HASARD: 10, RND: 10,
+    MOD: 9, RESTE: 9,
+    INSTALLE: 10, HOME: 10,
     SAUT: 11, JMP: 11,
     SAUTZ: 12, JMZ: 12,
     SAUTNZ: 13, JMN: 13,
@@ -45,152 +60,211 @@
     SIDIFF: 16,
     SIINF: 17,
     VEAU: 18, SPL: 18,
-    OU: 19, LEA: 19,
   };
-  const DATA_WORDS = ['DATA', 'DAT', 'FOIN'];
-  const START_LABELS = ['debut', 'début', 'start', 'depart', 'départ'];
+  const ACTIONS = {};
+  OPS.forEach(o => { if (/^[mM]+$/.test(o.moo)) ACTIONS[o.moo] = o.code; });
 
   function stripAccents(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, ''); }
 
-  /** Reconnaît un opcode (clair ou meuglé). Renvoie le code, 'DATA' ou null. */
-  function opFromToken(tok) {
-    const up = stripAccents(tok).toUpperCase();
-    if (DATA_WORDS.includes(up)) return 'DATA';
-    if (Object.prototype.hasOwnProperty.call(MNEMONICS, up)) return MNEMONICS[up];
-    const t = stripAccents(tok).toLowerCase();
-    let m;
-    if (/^hm+$/.test(t)) return OP.HERBE;
-    if (/^pr+t+$/.test(t)) return OP.BOUSE;
-    if (/^mia+m+$/.test(t)) return OP.BURGER;
-    if (/^meu+h$/.test(t)) return OP.MOV;
-    if (/^meu+h\?+$/.test(t)) return OP.HASARD;
-    if (/^meu+h-?meu+h$/.test(t)) return OP.COPIE;
-    if ((m = t.match(/^gr(o+)m+f+$/))) {
-      const k = m[1].length;
-      if (k >= 1 && k <= 5) return OP.ADD + k - 1;
-    }
-    if ((m = t.match(/^mo+(w+)$/))) {
-      const k = m[1].length;
-      if (k >= 1 && k <= 4) return OP.SAUT + k - 1;
-    }
-    if ((m = t.match(/^r(u+)mph$/))) {
-      const k = m[1].length;
-      if (k >= 1 && k <= 3) return OP.SIEGAL + k - 1;
-    }
-    if (/^ve+u+h$/.test(t)) return OP.VEAU;
-    if (/^ou+h$/.test(t)) return OP.OU;
-    return null;
-  }
-
-  const MOO_NUMBER = /^([Mm])(m*)(e*)(u*)$/;
-  function parseMooNumber(tok) {
-    const m = tok.match(MOO_NUMBER);
-    if (!m) return null;
-    const v = 100 * m[2].length + 10 * m[3].length + m[4].length;
-    return m[1] === 'm' ? -v : v;
-  }
+  // ======================================================================
+  // Opérandes : structure commune
+  //   { kind: 'num'|'reg'|'label'|'const', value, addr: null|'+'|'-', rnd: bool }
+  // ======================================================================
 
   function mooNumber(v) {
+    if (v === 0) return 'Hmm';
     const neg = v < 0;
-    let a = Math.abs(v);
-    const h = Math.floor(a / 100), t = Math.floor((a % 100) / 10), u = a % 10;
-    return (neg ? 'm' : 'M') + 'm'.repeat(h) + 'e'.repeat(t) + 'u'.repeat(u);
+    const a = Math.abs(v);
+    let s = 'e'.repeat(Math.floor(a / 100)) + 'u'.repeat(Math.floor((a % 100) / 10)) + 'h'.repeat(a % 10);
+    if (neg) s = s[0].toUpperCase() + s.slice(1);
+    return s;
+  }
+  function parseMooNumber(s) {
+    const m = s.match(/^([eEuUhH])/);
+    if (!m) return null;
+    const mm = s.match(/^(?:([Ee]e*)?([Uu]u*)?([Hh]h*)?)$/);
+    if (!mm || !s) return null;
+    if (/[A-Z]/.test(s.slice(1))) return null;
+    const v = 100 * (mm[1] || '').length + 10 * (mm[2] || '').length + (mm[3] || '').length;
+    return /[A-Z]/.test(s[0]) ? -v : v;
   }
 
-  function parseRegister(tok) {
-    const t = stripAccents(tok).toLowerCase();
+  function constValueMoo(op) {
+    if (op === OP.HERBE) return 'Hmm';
+    if (op === OP.BOUSE) return 'Prout';
+    if (op === OP.BURGER) return 'Miam';
+    return mooNumber(op);
+  }
+
+  /** Lit un opérande meuglé à partir de s[i]. Renvoie { op, end } ou lève une erreur. */
+  function readMooOperand(s, i) {
+    const start = i;
+    const o = { kind: null, value: null, addr: null, rnd: false };
+    if (s[i] === 'w' || s[i] === 'W') { o.addr = s[i] === 'w' ? '+' : '-'; i++; while (s[i] === ' ' || s[i] === '\t') i++; }
+    const rest = s.slice(i);
     let m;
-    if ((m = t.match(/^r([1-4])$/))) return +m[1] - 1;
-    if ((m = t.match(/^r(o{1,4})$/))) return m[1].length - 1;
-    const names = ['panse', 'bonnet', 'feuillet', 'caillette'];
-    const i = names.indexOf(t);
-    return i >= 0 ? i : null;
+    if ((m = rest.match(/^O(o*)/))) { o.kind = 'label'; o.value = m[0]; }
+    else if ((m = rest.match(/^H(u+)/))) {
+      if (m[1].length > 4) throw new Error('« ' + m[0] + ' » : une vache n\'a que quatre estomacs (Hu à Huuuu)');
+      o.kind = 'reg'; o.value = m[1].length - 1;
+    }
+    else if ((m = rest.match(/^Hm+/))) { o.kind = 'num'; o.value = 0; }
+    else if ((m = rest.match(/^[Pp]r+o+u+t+/))) { o.kind = 'const'; o.value = OP.BOUSE; }
+    else if ((m = rest.match(/^[Mm]ia+m+/))) { o.kind = 'const'; o.value = OP.BURGER; }
+    else if ((m = rest.match(/^(?:[Ee]e*u*h*|[Uu]u*h*|[Hh]h*)/))) { o.kind = 'num'; o.value = parseMooNumber(m[0]); }
+    else if ((m = rest.match(/^-?\d+/))) { o.kind = 'num'; o.value = parseInt(m[0], 10); }
+    else {
+      const bad = (rest.match(/^\S+/) || [''])[0];
+      throw new Error('je ne comprends pas « ' + (s.slice(start, i) + bad) + ' »');
+    }
+    i += m[0].length;
+    if (s[i] === '?') { o.rnd = true; i++; }
+    while (s[i] === '!') i++; // on peut meugler fort, ça ne change rien
+    check(o, s.slice(start, i));
+    return { op: o, end: i };
   }
 
-  function isLabelName(tok) {
-    return /^[A-Za-zÀ-ÿ_][\wÀ-ÿ\-]*$/.test(tok)
-      && opFromToken(tok) === null
-      && parseMooNumber(tok) === null
-      && parseRegister(tok) === null;
+  function check(o, txt) {
+    if (o.rnd && o.addr && o.kind === 'reg') throw new Error('« ' + txt + ' » : pas de hasard sur une adresse d\'estomac');
+    if (o.rnd && o.kind === 'label') throw new Error('« ' + txt + ' » : pas de hasard sur une étiquette');
+    if (o.addr && o.kind === 'num' && o.value < 0) { o.value = -o.value; o.addr = o.addr === '+' ? '-' : '+'; }
   }
 
-  /** Analyse un opérande en structure. Lève une erreur en français si invalide. */
-  function parseOperand(tok) {
+  /** Lit un opérande écrit en clair. */
+  function parseClairOperand(tok) {
+    const o = { kind: null, value: null, addr: null, rnd: false };
     let s = tok;
-    const o = { ind: false, imm: false, abs: false, kind: null, value: null, text: tok };
-    if (s.startsWith('@')) { o.ind = true; s = s.slice(1); }
-    if (s.startsWith('#')) { o.imm = true; s = s.slice(1); }
-    if (s.endsWith('!')) { o.imm = true; s = s.slice(0, -1); }
-    if (s.startsWith('*')) { o.abs = true; s = s.slice(1); }
-    if (s.endsWith('*')) { o.abs = true; s = s.slice(0, -1); }
-    if (!s) throw new Error('opérande vide « ' + tok + ' »');
-    if (o.imm && (o.abs || o.ind)) throw new Error('« ' + tok + ' » : une valeur immédiate ne peut pas être aussi absolue ou indirecte');
-    if (o.abs && o.ind) throw new Error('« ' + tok + ' » : choisis entre absolu (*) et indirect (@)');
-
+    let m = s.match(/^\[(-?)(.+)\]$/);
+    if (m) { o.addr = m[1] ? '-' : '+'; s = m[2]; }
+    if (s.endsWith('?')) { o.rnd = true; s = s.slice(0, -1); }
+    while (s.endsWith('!')) s = s.slice(0, -1);
     let r;
     if (/^[+-]?\d+$/.test(s)) { o.kind = 'num'; o.value = parseInt(s, 10); }
-    else if ((r = parseMooNumber(s)) !== null) { o.kind = 'num'; o.value = r; }
-    else if ((r = parseRegister(s)) !== null) { o.kind = 'reg'; o.value = r; }
-    else if ((r = opFromToken(s)) !== null && r !== 'DATA') {
-      o.kind = 'const'; o.value = r;
-      if (!o.imm) throw new Error('« ' + tok + ' » : une constante s\'utilise en valeur immédiate (#' + OPS[r].name + ' ou ' + OPS[r].moo + '!)');
+    else if ((m = s.match(/^R([1-4])$/i))) { o.kind = 'reg'; o.value = +m[1] - 1; }
+    else if ((r = MNEMONICS[stripAccents(s).toUpperCase()]) !== undefined) { o.kind = 'const'; o.value = r; }
+    else if (isClairLabel(s)) { o.kind = 'label'; o.value = s; }
+    else {
+      // un opérande meuglé est aussi accepté en clair
+      try { const x = readMooOperand(tok, 0); if (x.end === tok.length) return x.op; } catch (e) { /* non */ }
+      throw new Error('je ne comprends pas l\'opérande « ' + tok + ' »');
     }
-    else if (isLabelName(s)) { o.kind = 'label'; o.value = s; }
-    else throw new Error('je ne comprends pas l\'opérande « ' + tok + ' »');
-
-    if (o.kind === 'reg' && (o.imm || o.abs)) throw new Error('« ' + tok + ' » : un estomac ne peut pas être immédiat ni absolu');
-    if (o.kind === 'label' && o.abs) throw new Error('« ' + tok + ' » : une étiquette n\'a pas d\'adresse absolue (le programme est posé au hasard)');
+    check(o, tok);
     return o;
   }
 
+  function isClairLabel(s) {
+    return /^[A-Za-zÀ-ÿ_][\wÀ-ÿ]*$/.test(s) && MNEMONICS[stripAccents(s).toUpperCase()] === undefined
+      && !/^R[1-4]$/i.test(s) && !/^(DATA|DAT|FOIN)$/i.test(s);
+  }
+
   function operandMode(o) {
-    if (o.kind === 'reg') return o.ind ? MODE.RIND : MODE.REG;
-    if (o.imm) return MODE.IMM;
-    if (o.abs) return MODE.ABS;
-    if (o.ind) return MODE.IND;
-    return MODE.REL;
+    if (o.kind === 'reg') {
+      if (!o.addr) return o.rnd ? MODE.REGR : MODE.REG;
+      return o.addr === '+' ? MODE.FWDR : MODE.BWDR;
+    }
+    if (!o.addr) return o.rnd ? MODE.VALR : MODE.VAL;
+    if (o.addr === '+') return o.rnd ? MODE.FWDRND : MODE.FWD;
+    return o.rnd ? MODE.BWDRND : MODE.BWD;
+  }
+
+  // ======================================================================
+  // Analyse des lignes
+  // ======================================================================
+
+  /** Analyse une ligne (sans commentaire). Renvoie { labels, op, operands, dataWords, style } */
+  function parseLine(body, L) {
+    let s = body.replace(/\s+$/, '');
+    let i = 0;
+    const skip = () => { while (i < s.length && /[\s,]/.test(s[i])) i++; };
+    skip();
+    // étiquettes : « nom: » (clair) ou suite de O en tête (meuglement)
+    for (;;) {
+      const rest = s.slice(i);
+      let m;
+      if ((m = rest.match(/^([A-Za-zÀ-ÿ_][\wÀ-ÿ]*):/))) {
+        if (!isClairLabel(m[1])) throw new Error('« ' + m[1] + ' » ne peut pas être une étiquette (mot réservé)');
+        L.labels.push(m[1]); i += m[0].length; skip(); continue;
+      }
+      if ((m = rest.match(/^O(o*)/))) {
+        L.labels.push(m[0]); i += m[0].length; if (s[i] === ':') i++; skip(); continue;
+      }
+      break;
+    }
+    if (i >= s.length) return;
+    const rest = s.slice(i);
+    const word = (rest.match(/^[A-Za-zÀ-ÿ]+/) || [''])[0];
+    const up = stripAccents(word).toUpperCase();
+
+    // ---- en clair ----
+    if (MNEMONICS[up] !== undefined || up === 'DATA' || up === 'DAT') {
+      L.style = 'clair';
+      const toks = rest.slice(word.length).split(/[\s,]+/).filter(Boolean);
+      if (up === 'DATA' || up === 'DAT') {
+        L.op = 'DATA';
+        if (!toks.length) throw new Error('DATA attend au moins un nombre');
+        L.dataWords = toks.map(parseClairOperand);
+      } else {
+        L.op = MNEMONICS[up];
+        L.operands = toks.map(parseClairOperand);
+      }
+      return checkArity(L);
+    }
+
+    // ---- en meuglement ----
+    L.style = 'moo';
+    let m;
+    if ((m = rest.match(/^[Ff]oin/))) { L.op = 'DATA'; i += m[0].length; }
+    else if ((m = rest.match(/^Hm+/))) { L.op = OP.HERBE; i += m[0].length; }
+    else if ((m = rest.match(/^[Pp]r+o+u+t+/))) { L.op = OP.BOUSE; i += m[0].length; }
+    else if ((m = rest.match(/^Mia+m+/))) { L.op = OP.BURGER; i += m[0].length; }
+    else if ((m = rest.match(/^[mM]+/))) {
+      let run = m[0];
+      // « mMiam » : le dernier M appartient au Miam qui suit
+      if (/^ia+m/.test(rest.slice(run.length)) && run.length > 1) run = run.slice(0, -1);
+      if (ACTIONS[run] === undefined) throw new Error('action inconnue « ' + run + ' » (la vache ne comprend pas)');
+      L.op = ACTIONS[run];
+      i += run.length;
+    } else {
+      throw new Error('je ne comprends pas « ' + (rest.match(/^\S+/) || [''])[0] + ' » : une action commence par m ou M');
+    }
+    const ops = [];
+    skip();
+    while (i < s.length) {
+      const r = readMooOperand(s, i);
+      ops.push(r.op);
+      i = r.end;
+      skip();
+    }
+    if (L.op === 'DATA') {
+      if (!ops.length) throw new Error('Foin attend au moins un nombre');
+      L.dataWords = ops;
+    } else L.operands = ops;
+    return checkArity(L);
+  }
+
+  function checkArity(L) {
+    if (L.op === 'DATA') {
+      L.dataWords.forEach(o => { if (o.addr || o.kind === 'reg' || o.rnd) throw new Error('Foin / DATA ne contient que des nombres ou des étiquettes'); });
+      return;
+    }
+    const def = OPS[L.op];
+    const ar = def.arity;
+    if (L.operands.length !== ar) {
+      throw new Error(`${def.moo} (${def.name}) attend ${ar} opérande${ar > 1 ? 's' : ''}, j'en vois ${L.operands.length}`);
+    }
   }
 
   /** Découpe un texte source en lignes analysées (sans résoudre les étiquettes). */
   function parse(src) {
     const lines = src.replace(/\r/g, '').split('\n');
-    const out = [];
-    lines.forEach((line, i) => {
-      const L = { line: i + 1, labels: [], op: null, operands: [], comment: null, error: null, src: line, dataWords: null };
+    return lines.map((line, i) => {
+      const L = { line: i + 1, labels: [], op: null, operands: [], comment: null, error: null, src: line, dataWords: null, style: null };
       let body = line;
       const sc = body.indexOf(';');
       if (sc >= 0) { L.comment = body.slice(sc + 1); body = body.slice(0, sc); }
-      let toks = body.replace(/,/g, ' ').trim().split(/\s+/).filter(Boolean);
-      try {
-        while (toks.length && toks[0].endsWith(':')) {
-          const name = toks.shift().slice(0, -1);
-          if (!isLabelName(name)) throw new Error('« ' + name + ' » ne peut pas être une étiquette (mot réservé ou nombre meuglé ?)');
-          L.labels.push(name);
-        }
-        if (toks.length) {
-          const opTok = toks.shift();
-          const op = opFromToken(opTok);
-          if (op === null) throw new Error('instruction inconnue « ' + opTok + ' » (la vache ne comprend pas)');
-          L.op = op;
-          L.opText = opTok;
-          if (op === 'DATA') {
-            if (!toks.length) throw new Error('FOIN / DATA attend au moins un nombre');
-            L.dataWords = toks.map(t => {
-              const o = parseOperand(t);
-              if (o.ind || o.abs) throw new Error('FOIN / DATA : « ' + t + ' » doit être un nombre, une étiquette ou une constante');
-              if (o.kind === 'reg') throw new Error('FOIN / DATA : pas d\'estomac ici');
-              return o;
-            });
-          } else {
-            const ar = OPS[op].arity;
-            if (toks.length !== ar) throw new Error(OPS[op].name + ' (' + OPS[op].moo + ') attend ' + ar + ' opérande' + (ar > 1 ? 's' : '') + ', j\'en vois ' + toks.length);
-            L.operands = toks.map(parseOperand);
-          }
-        }
-      } catch (e) { L.error = e.message; }
-      out.push(L);
+      try { parseLine(body, L); } catch (e) { L.error = e.message; }
+      return L;
     });
-    return out;
   }
 
   /**
@@ -206,9 +280,8 @@
     parsed.forEach(L => {
       if (L.error) { errors.push({ line: L.line, msg: L.error }); return; }
       L.labels.forEach(l => {
-        const key = l;
-        if (labels[key] !== undefined) errors.push({ line: L.line, msg: 'étiquette « ' + l + ' » définie deux fois' });
-        labels[key] = addr;
+        if (labels[l] !== undefined) errors.push({ line: L.line, msg: 'étiquette « ' + l + ' » définie deux fois' });
+        labels[l] = addr;
       });
       if (L.op === null) return;
       L.addr = addr;
@@ -219,42 +292,47 @@
     const cells = [];
     parsed.forEach(L => {
       if (L.error || L.op === null) return;
-      const resolve = (o, base) => {
-        if (o.kind === 'num' || o.kind === 'reg') return o.value;
-        if (o.kind === 'const') return o.value;
+      const resolve = o => {
         if (o.kind === 'label') {
           if (labels[o.value] === undefined) { errors.push({ line: L.line, msg: 'étiquette inconnue « ' + o.value + ' »' }); return 0; }
-          return labels[o.value] - base;
+          return labels[o.value];
         }
-        return 0;
+        return o.value;
       };
       if (L.op === 'DATA') {
-        L.dataWords.forEach((o, k) => cells.push(resolve(o, L.addr + k)));
+        L.dataWords.forEach(o => cells.push(resolve(o)));
       } else {
-        const modes = L.operands.map(operandMode);
-        cells.push(encode(L.op, modes));
-        L.operands.forEach(o => cells.push(resolve(o, L.addr)));
+        cells.push(encode(L.op, L.operands.map(operandMode)));
+        L.operands.forEach(o => cells.push(resolve(o)));
       }
     });
     if (cells.length > MAX_PROGRAM) errors.push({ line: 0, msg: 'programme trop long : ' + cells.length + ' cases (maximum ' + MAX_PROGRAM + ')' });
     if (cells.length === 0 && !errors.length) errors.push({ line: 0, msg: 'programme vide : la vache n\'a rien à brouter' });
-    let start = 0;
-    for (const k of Object.keys(labels)) if (START_LABELS.includes(k.toLowerCase())) start = labels[k];
-    return { cells, start, errors, map, labels };
+    return { cells, start: 0, errors, map, labels };
   }
 
-  // ---- rendu (traduction) ---------------------------------------------
+  // ======================================================================
+  // Rendu (traduction)
+  // ======================================================================
 
-  function renderOperand(o, style) {
-    let core;
-    if (o.kind === 'num') core = style === 'moo' ? mooNumber(o.value) : String(o.value);
-    else if (o.kind === 'reg') core = style === 'moo' ? 'R' + 'o'.repeat(o.value + 1) : 'R' + (o.value + 1);
-    else if (o.kind === 'const') core = style === 'moo' ? OPS[o.value].moo : OPS[o.value].name;
-    else core = o.value;
+  function renderOperand(o, style, names) {
     if (style === 'moo') {
-      return (o.ind ? '@' : '') + core + (o.imm ? '!' : '') + (o.abs ? '*' : '');
+      let core;
+      if (o.kind === 'num') core = mooNumber(o.value);
+      else if (o.kind === 'reg') core = 'H' + 'u'.repeat(o.value + 1);
+      else if (o.kind === 'const') core = constValueMoo(o.value);
+      else core = names && names[o.value] ? names[o.value] : o.value;
+      if (o.addr && o.kind === 'num' && o.value === 0) core = 'Hmm';
+      return (o.addr === '+' ? 'w' : o.addr === '-' ? 'W' : '') + core + (o.rnd ? '?' : '');
     }
-    return (o.ind ? '@' : '') + (o.imm ? '#' : '') + (o.abs ? '*' : '') + core;
+    let core;
+    if (o.kind === 'num') core = String(o.value);
+    else if (o.kind === 'reg') core = 'R' + (o.value + 1);
+    else if (o.kind === 'const') core = OPS[o.value].name;
+    else core = names && names[o.value] ? names[o.value] : o.value;
+    core += o.rnd ? '?' : '';
+    if (o.addr) return '[' + (o.addr === '-' ? '-' : '') + core + ']';
+    return core;
   }
 
   function opWord(op, style) {
@@ -262,19 +340,27 @@
     return style === 'moo' ? OPS[op].moo : OPS[op].name;
   }
 
-  /** Traduit un source (clair ou meuglé) dans le style voulu : 'moo' ou 'clair'. */
+  /** Traduit un source (clair ou meuglé, mélangé) dans le style voulu : 'moo' ou 'clair'. */
   function translate(src, style) {
     const parsed = parse(src);
-    const labelW = Math.max(0, ...parsed.map(L => L.labels.length ? L.labels.map(l => l + ':').join(' ').length : 0));
+    // en meuglement, les étiquettes doivent être des O… : on les renomme dans l'ordre
+    let names = null;
+    if (style === 'moo') {
+      names = {};
+      let k = 0;
+      parsed.forEach(L => L.labels.forEach(l => { if (!(l in names)) names[l] = 'O' + 'o'.repeat(k++); }));
+    }
+    const labelOf = L => L.labels.map(l => (names ? names[l] : l + ':')).join(' ');
+    const labelW = Math.max(0, ...parsed.map(L => labelOf(L).length));
     const codes = parsed.map(L => {
       if (L.error) return null; // on laisse la ligne telle quelle
       let s = '';
-      const lab = L.labels.map(l => l + ':').join(' ');
+      const lab = labelOf(L);
       if (L.op !== null) {
-        s = (lab ? lab.padEnd(labelW) : ' '.repeat(labelW)) + '  ';
+        s = lab.padEnd(labelW) + '  ';
         const ops = L.op === 'DATA' ? L.dataWords : L.operands;
-        s += opWord(L.op, style).padEnd(style === 'moo' ? 10 : 8);
-        s += ops.map(o => renderOperand(o, style)).join(style === 'moo' ? ' ' : ', ');
+        s += (opWord(L.op, style) + ' ').padEnd(style === 'moo' ? 6 : 9);
+        s += ops.map(o => renderOperand(o, style, names)).join(style === 'moo' ? ' ' : ', ');
         s = s.replace(/\s+$/, '');
       } else if (lab) s = lab;
       return s;
@@ -288,7 +374,25 @@
     }).join('\n');
   }
 
-  /** Désassemble une suite d'entiers en lignes { addr, len, clair, moo }. */
+  function operandFromMode(mode, raw) {
+    const o = { kind: 'num', value: raw, addr: null, rnd: false };
+    switch (mode) {
+      case MODE.VALR: o.rnd = true; break;
+      case MODE.REG: o.kind = 'reg'; break;
+      case MODE.REGR: o.kind = 'reg'; o.rnd = true; break;
+      case MODE.FWD: o.addr = '+'; break;
+      case MODE.BWD: o.addr = '-'; break;
+      case MODE.FWDR: o.kind = 'reg'; o.addr = '+'; break;
+      case MODE.BWDR: o.kind = 'reg'; o.addr = '-'; break;
+      case MODE.FWDRND: o.addr = '+'; o.rnd = true; break;
+      case MODE.BWDRND: o.addr = '-'; o.rnd = true; break;
+    }
+    if (o.kind === 'reg') o.value = CW.mod(raw, 4);
+    else if (o.addr && raw < 0) { o.value = -raw; o.addr = o.addr === '+' ? '-' : '+'; }
+    return o;
+  }
+
+  /** Désassemble une suite d'entiers en lignes { addr, len, clair, moo, cells }. */
   function disassemble(cells, opts) {
     opts = opts || {};
     const out = [];
@@ -302,16 +406,7 @@
         continue;
       }
       const operands = [];
-      for (let k = 0; k < d.def.arity; k++) {
-        const raw = cells[i + 1 + k];
-        const mode = d.modes[k];
-        const o = { kind: 'num', value: raw, ind: false, imm: false, abs: false };
-        if (mode === MODE.IMM) o.imm = true;
-        if (mode === MODE.ABS) o.abs = true;
-        if (mode === MODE.IND) o.ind = true;
-        if (mode === MODE.REG || mode === MODE.RIND) { o.kind = 'reg'; o.value = CW.mod(raw, 4); o.ind = mode === MODE.RIND; }
-        operands.push(o);
-      }
+      for (let k = 0; k < d.def.arity; k++) operands.push(operandFromMode(d.modes[k], cells[i + 1 + k]));
       out.push({
         addr: i, len: 1 + d.def.arity,
         clair: (d.def.name + ' ' + operands.map(o => renderOperand(o, 'clair')).join(', ')).trim(),
@@ -331,19 +426,21 @@
     if (!d) return { clair: 'DATA ' + v + '  (incompréhensible : la vache avance)', moo: 'Foin ' + mooNumber(v) };
     const cells = [v];
     for (let k = 0; k < d.def.arity; k++) cells.push(core[CW.mod(addr + 1 + k, n)]);
-    const dis = disassemble(cells, { wrap: true })[0];
-    return dis;
+    return disassemble(cells, { wrap: true })[0];
   }
 
-  // ---- partage (QR code) ---------------------------------------------
-  // Format compact : CW1|nom|couleur|départ|entiers séparés par des virgules
+  // ======================================================================
+  // Partage (QR code)
+  // Format compact : CW2|nom|couleur|départ|entiers séparés par des virgules
+  // ======================================================================
   function pack(program) {
     const name = (program.name || 'Vache').replace(/[|]/g, '/').slice(0, 24);
-    return ['CW1', name, program.color || '#c0392b', program.start || 0, program.cells.join(',')].join('|');
+    return ['CW2', name, program.color || '#c0392b', program.start || 0, program.cells.join(',')].join('|');
   }
   function unpack(str) {
     const parts = String(str).trim().split('|');
-    if (parts[0] !== 'CW1' || parts.length < 5) throw new Error('Ce QR code ne contient pas un programme Cow War.');
+    if (parts[0] === 'CW1') throw new Error('Ce QR code vient de l\'ancienne version du jeu (ancien meuglement) : il faut le refaire.');
+    if (parts[0] !== 'CW2' || parts.length < 5) throw new Error('Ce QR code ne contient pas un programme Cow War.');
     const cells = parts[4] ? parts[4].split(',').map(x => parseInt(x, 10)) : [];
     if (!cells.length || cells.some(x => !Number.isFinite(x))) throw new Error('Programme illisible.');
     if (cells.length > MAX_PROGRAM) throw new Error('Programme trop long.');
@@ -352,5 +449,5 @@
   }
 
   CW.MAX_PROGRAM = MAX_PROGRAM;
-  CW.asm = { parse, assemble, translate, disassemble, describeCell, mooNumber, parseMooNumber, opFromToken, parseRegister, pack, unpack };
+  CW.asm = { parse, assemble, translate, disassemble, describeCell, mooNumber, parseMooNumber, pack, unpack, ACTIONS, MNEMONICS };
 })(typeof window !== 'undefined' ? window : globalThis);

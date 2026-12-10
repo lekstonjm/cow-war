@@ -1,0 +1,6 @@
+debut:   INSTALLE                ; je m'installe ici : ma maison, c'est ici
+         MOV     300?, R1        ; Hu = un saut au hasard...
+         ADD     50, R1          ; ...d'au moins 50 cases
+         COPIE   debut, [R1], fin   ; je recopie tout mon programme là-bas
+         SAUT    [R1]            ; et hop ! téléportation
+fin:

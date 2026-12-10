@@ -1,0 +1,12 @@
+debut:   MOV     fin, R1         ; Hu = la zone devant moi
+         MOV     -12, R2         ; Huu = la zone derrière moi (12 cases)
+         MOV     12, R3          ; Huuu = 12 cases de chaque côté
+garde:   SIDIFF  [R1], HERBE     ; quelque chose devant ?
+         MOV     BOUSE, [R1]     ; dehors ! une bouse dessus
+         SIDIFF  [R2], HERBE     ; quelque chose derrière ?
+         MOV     BOUSE, [R2]     ; dehors aussi !
+         ADD     1, R1
+         ADD     1, R2
+         DECSAUT garde, R3       ; on fait le tour du propriétaire
+         SAUT    debut           ; et on recommence la ronde
+fin:
