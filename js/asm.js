@@ -13,7 +13,7 @@
  *
  *  Les VALEURS se comptent avec e (100), u (10) et h (1), dans cet ordre :
  *     eeeuuuuu = 350     uh = 11     hhh = 3     Hmm = 0
- *  Une majuscule en tête rend le nombre négatif :  Uhh = −12.
+ *  « gr » (un grognement) devant le nombre le rend négatif :  gruhh = −12.
  *  Une valeur suivie de ? est tirée au hasard :     eeeuuuuu? = hasard(350).
  *  Prout et Miam valent les instructions bouse (1) et burger (2).
  *
@@ -75,18 +75,15 @@
     if (v === 0) return 'Hmm';
     const neg = v < 0;
     const a = Math.abs(v);
-    let s = 'e'.repeat(Math.floor(a / 100)) + 'u'.repeat(Math.floor((a % 100) / 10)) + 'h'.repeat(a % 10);
-    if (neg) s = s[0].toUpperCase() + s.slice(1);
-    return s;
+    const s = 'e'.repeat(Math.floor(a / 100)) + 'u'.repeat(Math.floor((a % 100) / 10)) + 'h'.repeat(a % 10);
+    return (neg ? 'gr' : '') + s;
   }
+  /** « eeeuuuuu » → 350, « gruhh » → −12. Les chiffres s'écrivent en minuscules. */
   function parseMooNumber(s) {
-    const m = s.match(/^([eEuUhH])/);
-    if (!m) return null;
-    const mm = s.match(/^(?:([Ee]e*)?([Uu]u*)?([Hh]h*)?)$/);
-    if (!mm || !s) return null;
-    if (/[A-Z]/.test(s.slice(1))) return null;
-    const v = 100 * (mm[1] || '').length + 10 * (mm[2] || '').length + (mm[3] || '').length;
-    return /[A-Z]/.test(s[0]) ? -v : v;
+    const mm = s.match(/^([Gg]r)?(e*)(u*)(h*)$/);
+    if (!mm || !(mm[2] + mm[3] + mm[4])) return null;
+    const v = 100 * mm[2].length + 10 * mm[3].length + mm[4].length;
+    return mm[1] ? -v : v;
   }
 
   function constValueMoo(op) {
@@ -111,7 +108,12 @@
     else if ((m = rest.match(/^Hm+/))) { o.kind = 'num'; o.value = 0; }
     else if ((m = rest.match(/^[Pp]r+o+u+t+/))) { o.kind = 'const'; o.value = OP.BOUSE; }
     else if ((m = rest.match(/^[Mm]ia+m+/))) { o.kind = 'const'; o.value = OP.BURGER; }
-    else if ((m = rest.match(/^(?:[Ee]e*u*h*|[Uu]u*h*|[Hh]h*)/))) { o.kind = 'num'; o.value = parseMooNumber(m[0]); }
+    else if ((m = rest.match(/^(?:[Gg]r)?(?:e+u*h*|u+h*|h+)/))) { o.kind = 'num'; o.value = parseMooNumber(m[0]); }
+    else if (/^[Gg]r/.test(rest)) throw new Error('« ' + (rest.match(/^\S+/) || [''])[0] + ' » : gr doit être suivi d\'un nombre (grhhh = −3, gruhh = −12)');
+    else if (/^[EU]/.test(rest) || /^H(?![um])/.test(rest)) {
+      const bad = (rest.match(/^\S+/) || [''])[0];
+      throw new Error('« ' + bad + ' » : les chiffres s\'écrivent en minuscules (e, u, h) ; pour un négatif, mets gr devant (gr' + bad.toLowerCase() + ')');
+    }
     else if ((m = rest.match(/^-?\d+/))) { o.kind = 'num'; o.value = parseInt(m[0], 10); }
     else {
       const bad = (rest.match(/^\S+/) || [''])[0];

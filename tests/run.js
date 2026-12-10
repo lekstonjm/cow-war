@@ -21,10 +21,13 @@ function machineWith(src, opts) {
 }
 
 console.log('Valeurs meuglées');
-test('e = 100, u = 10, h = 1 ; majuscule = négatif', () => {
+test('e = 100, u = 10, h = 1 ; gr = négatif', () => {
   assert.strictEqual(A.parseMooNumber('eeeuuuuu'), 350);
   assert.strictEqual(A.parseMooNumber('uh'), 11);
-  assert.strictEqual(A.parseMooNumber('Uhh'), -12);
+  assert.strictEqual(A.parseMooNumber('gruhh'), -12);
+  assert.strictEqual(A.parseMooNumber('grh'), -1);
+  assert.strictEqual(A.parseMooNumber('Uhh'), null);
+  assert.strictEqual(A.parseMooNumber('gr'), null);
   assert.strictEqual(A.parseMooNumber('hhh'), 3);
   assert.strictEqual(A.parseMooNumber('ehu'), null);
 });
@@ -60,6 +63,13 @@ test('adresses w / W', () => {
   assert.deepStrictEqual(prog('m weee? Hu').cells, [2803, 300, 0]);
   assert.deepStrictEqual(prog('MOV [-20], R1').cells, [2503, 20, 0]);
   assert.deepStrictEqual(prog('mMiam wHu').cells, [6003, 2, 0]);
+});
+test('pas de confusion entre négatifs et estomacs', () => {
+  assert.deepStrictEqual(prog('m grhhh Hu').cells, [2003, -3, 0]);
+  assert.deepStrictEqual(prog('mgrhhhHu').cells, [2003, -3, 0]);
+  assert.deepStrictEqual(prog('m grh uu').cells, [3, -1, 20]);
+  assert.deepStrictEqual(prog('mgrhuu').cells, [3, -1, 20]); // collé : plus d'ambiguïté avec l'estomac Huu
+  for (const t of ['m Hhh Hu', 'm H uu', 'm Uhh Huu']) assert.ok(/minuscules/.test(A.assemble(t).errors[0].msg), t);
 });
 test('erreurs en français', () => {
   const r = A.assemble('m uu\nBlabla 3\nmmmm Ooooooo\nm Huuuuu Hu');

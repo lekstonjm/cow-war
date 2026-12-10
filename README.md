@@ -67,8 +67,8 @@ qui exige `https` ou `localhost`.)
 | `Hmm` / `Prout` / `Miam` | `HERBE` / `BOUSE` / `BURGER` | rien / embourbée ! / +1 point |
 | `Foin n…` | `DATA` | nombres bruts |
 
-**Les valeurs** : `e` = 100, `u` = 10, `h` = 1 (`eeeuuuuu` = 350, `uh` = 11) ; une majuscule en tête rend le
-nombre négatif (`Uhh` = −12) ; `Hmm` = 0 ; `?` derrière une valeur la tire au hasard (`eeeuuuuu?`).
+**Les valeurs** : `e` = 100, `u` = 10, `h` = 1 (`eeeuuuuu` = 350, `uh` = 11) ; `gr` devant rend le
+nombre négatif (`gruhh` = −12) ; `Hmm` = 0 ; `?` derrière une valeur la tire au hasard (`eeeuuuuu?`).
 
 **Les étiquettes** : `O`, `Oo`, `Ooo`… en début de ligne ; ailleurs elles valent leur distance depuis le début du programme.
 

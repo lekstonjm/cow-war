@@ -66,14 +66,14 @@ les deux écritures d'une ligne à l'autre. Une instruction occupe une case pour
 <div>
 <h3>Les valeurs</h3>
 <p>Une valeur se compte avec <b>e</b> = 100, <b>u</b> = 10 et <b>h</b> = 1, dans cet ordre.
-Une <b>majuscule</b> en tête rend le nombre négatif. Un <b>?</b> derrière une valeur la tire au hasard.</p>
+Les chiffres s'écrivent en minuscules. Un <b>gr</b> devant (un grognement) rend le nombre négatif. Un <b>?</b> derrière une valeur la tire au hasard.</p>
 <table>
 <tr><td class="moo">h</td><td>1</td><td class="moo">eeeuuuuu</td><td>350</td></tr>
 <tr><td class="moo">hhhhh</td><td>5</td><td class="moo">eeeuuuuu?</td><td>au hasard, de 0 à 349</td></tr>
-<tr><td class="moo">uh</td><td>11</td><td class="moo">Uhh</td><td>−12</td></tr>
+<tr><td class="moo">uh</td><td>11</td><td class="moo">gruhh</td><td>−12</td></tr>
 <tr><td class="moo">Hmm</td><td>0 (l'herbe)</td><td class="moo">Prout · Miam</td><td>1 (la bouse) · 2 (le burger)</td></tr>
 </table>
-<p>En clair : <code>350</code>, <code>350?</code>, <code>-12</code>, <code>BOUSE</code>.</p>
+<p>En clair : <code>350</code>, <code>350?</code>, <code>-12</code>, <code>BOUSE</code>. La lettre H ne sert qu'aux estomacs (<span class="moo">Hu</span>…) et au zéro (<span class="moo">Hmm</span>).</p>
 
 <h3>Les étiquettes</h3>
 <p>Des <b>O</b> suivis de <b>o</b> : <span class="moo">O</span>, <span class="moo">Oo</span>, <span class="moo">Ooo</span>…
