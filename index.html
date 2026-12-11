@@ -30,45 +30,47 @@
   <!-- ================================================================ LE PRÉ -->
   <section id="tab-pre" class="panel-tab active">
     <div class="arena">
-      <aside class="board herd">
-        <h2>Dans l'enclos</h2>
-        <p class="hint" id="modeHint"></p>
-        <ul id="contenders" class="contenders"></ul>
-        <div class="add-buttons">
-          <button id="addFromEditor" class="btn">🛖 Mon programme de l'étable</button>
-          <div class="row">
-            <select id="exampleSelect" aria-label="Choisir un exemple"></select>
-            <button id="addExample" class="btn small">+ Ajouter</button>
-          </div>
-          <button id="scanBtn" class="btn">📷 Scanner le QR d'un joueur</button>
-          <button id="pasteBtn" class="btn ghost small">📋 Coller un code de programme</button>
-        </div>
-      </aside>
-
-      <div class="field-col">
-        <div class="controls board">
-          <button id="playBtn" class="btn primary">▶ Lâcher les vaches</button>
-          <button id="stepBtn" class="btn" title="Exécuter une seule instruction">⏭ Une instruction</button>
-          <button id="resetBtn" class="btn" title="Réinstaller les programmes sur un pré tout neuf">↺ Nouveau pré</button>
-          <label class="speed">Vitesse
-            <input id="speed" type="range" min="0" max="10" value="3">
-            <span id="speedLabel"></span>
-          </label>
-          <label class="check"><input type="checkbox" id="numbersChk"> Voir les nombres</label>
-        </div>
-        <div class="field-wrap">
-          <canvas id="field"></canvas>
-          <div id="overlay" class="overlay hidden"></div>
-        </div>
-        <div class="status board" id="status"></div>
+      <div class="field-wrap">
+        <canvas id="field"></canvas>
+        <div id="overlay" class="overlay hidden"></div>
       </div>
 
-      <aside class="board side">
-        <h2>Loupe</h2>
-        <div id="inspector" class="inspector"><p class="hint">Survole une case du pré pour voir ce qu'elle contient.</p></div>
-        <h2>Gazette du pré</h2>
-        <ol id="journal" class="journal"></ol>
-      </aside>
+      <div class="controls board">
+        <button id="playBtn" class="btn primary">▶ Lâcher les vaches</button>
+        <button id="stepBtn" class="btn" title="Exécuter une seule instruction">⏭ Une instruction</button>
+        <button id="resetBtn" class="btn" title="Réinstaller les programmes sur un pré tout neuf">↺ Nouveau pré</button>
+        <label class="speed">Vitesse
+          <input id="speed" type="range" min="0" max="10" value="3">
+          <span id="speedLabel"></span>
+        </label>
+        <label class="check"><input type="checkbox" id="numbersChk"> Voir les nombres</label>
+        <div class="status" id="status"></div>
+      </div>
+
+      <div class="lower">
+        <section class="board herd">
+          <h2>Dans l'enclos</h2>
+          <p class="hint" id="modeHint"></p>
+          <ul id="contenders" class="contenders"></ul>
+          <div class="add-buttons">
+            <button id="addFromEditor" class="btn">🛖 Mon programme de l'étable</button>
+            <div class="row example-pick">
+              <select id="exampleSelect" aria-label="Choisir un exemple"></select>
+              <button id="addExample" class="btn small" title="Lâcher cet exemple dans le pré">+ Ajouter</button>
+              <button id="takeExample" class="btn small" title="Copier son code dans l'étable comme base de travail">✏️ Reprendre</button>
+            </div>
+            <button id="scanBtn" class="btn">📷 Scanner le QR d'un joueur</button>
+            <button id="pasteBtn" class="btn ghost small">📋 Coller un code de programme</button>
+          </div>
+        </section>
+
+        <aside class="board side">
+          <h2>Loupe</h2>
+          <div id="inspector" class="inspector"><p class="hint">Survole une case du pré pour voir ce qu'elle contient.</p></div>
+          <h2>Gazette du pré</h2>
+          <ol id="journal" class="journal"></ol>
+        </aside>
+      </div>
     </div>
   </section>
 
@@ -139,7 +141,7 @@
 
 <dialog id="pasteDialog" class="dialog">
   <h2>📋 Coller un programme</h2>
-  <p class="hint">Le texte d'un QR code (il commence par <code>CW1|</code>) ou un programme source en meuglements.</p>
+  <p class="hint">Le texte d'un QR code (il commence par <code>CW2|</code>) ou un programme source en meuglements.</p>
   <textarea id="pasteText" rows="8"></textarea>
   <div id="pasteErr" class="errors"></div>
   <div class="row"><button class="btn primary" id="pasteOk">Ajouter au pré</button><button class="btn" data-close>Annuler</button></div>

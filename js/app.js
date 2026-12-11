@@ -69,7 +69,7 @@ Ooo
     let name = p.name || 'Vache';
     const names = state.contenders.map(c => c.name);
     if (names.includes(name)) { let k = 2; while (names.includes(name + ' ' + k)) k++; name = name + ' ' + k; }
-    state.contenders.push({ uid: ++state.uid, name, color: pickColor(p.color), cells: p.cells.slice(), start: p.start || 0, origin: origin || 'autre' });
+    state.contenders.push({ uid: ++state.uid, name, color: pickColor(p.color), cells: p.cells.slice(), start: p.start || 0, origin: origin || 'autre', source: p.source || null });
     install();
     saveContenders();
     return true;
@@ -137,6 +137,10 @@ Ooo
       rm.className = 'remove'; rm.title = 'Sortir cette vache du pré'; rm.textContent = '✖';
       rm.addEventListener('click', () => removeContender(c.uid));
       li.appendChild(rm);
+      const take = document.createElement('button');
+      take.className = 'take'; take.title = 'Reprendre son code dans l\'étable comme base de travail'; take.textContent = '✏️';
+      take.addEventListener('click', () => takeAsBase(c));
+      li.appendChild(take);
       ul.appendChild(li);
       CW.drawCowIcon(li.querySelector('canvas'), c.color);
     });
@@ -191,7 +195,7 @@ Ooo
     const nPlayers = Math.max(1, m.alivePlayers().length + (ev.eliminated ? 1 : 0));
     const duration = animate ? Math.min(650, (1000 / sps) * nPlayers * 0.92) : 0;
     const def = ev.op >= 0 ? CW.OPS[ev.op] : null;
-    let word = def && ev.op !== CW.OP.HERBE ? (animate && ev.cells ? CW.asm.disassemble(ev.cells, { wrap: true })[0].moo : def.moo) : null;
+    let word = def && ev.op !== CW.OP.HERBE ? (animate && ev.cells && state.field.cell >= 24 ? CW.asm.disassemble(ev.cells, { wrap: true })[0].moo : def.moo) : null;
     if (ev.died) word = 'Meuuuh… 💩';
     if (animate) state.field.onEvent(ev, duration, word);
     else {
@@ -233,13 +237,45 @@ Ooo
   }
 
   let toastTimer = 0;
-  function toast(msg) {
+  function toast(msg, action) {
     let t = document.getElementById('toast');
     if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
     t.textContent = msg;
+    t.classList.toggle('with-action', !!action);
+    if (action) {
+      const b = document.createElement('button');
+      b.className = 'btn small'; b.textContent = action.label;
+      b.addEventListener('click', () => { t.classList.remove('show'); action.fn(); });
+      t.appendChild(b);
+    }
     t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('show'), 4000);
+    toastTimer = setTimeout(() => t.classList.remove('show'), action ? 9000 : 4000);
+  }
+
+  /** Le code d'une vache, sous forme de source : le sien si on l'a, sinon retraduit depuis les entiers. */
+  function sourceOf(c) {
+    if (c.source) return c.source;
+    const lines = CW.asm.disassemble(c.cells).map(l => '      ' + l.moo);
+    return `; ${c.name.toUpperCase()} — retraduit depuis le ruban (sans étiquettes ni commentaires)\n` + lines.join('\n') + '\n';
+  }
+
+  /** Charge le code d'une vache dans l'étable, comme base de travail (on peut annuler). */
+  function takeAsBase(c) {
+    const before = { code: code.value, name: $('#progName').value, color: $('#progColor').value };
+    code.value = sourceOf(c);
+    $('#progName').value = (c.origin === 'etable' ? c.name : (c.name + ' bis')).slice(0, 24);
+    refreshEditor();
+    showTab('etable');
+    code.scrollTop = 0;
+    toast(`Le code de ${c.name} est dans l'étable : à toi de le modifier !`, {
+      label: '↶ Annuler',
+      fn: () => {
+        code.value = before.code; $('#progName').value = before.name; $('#progColor').value = before.color;
+        refreshEditor();
+        toast('Ton ancien code est revenu.');
+      },
+    });
   }
 
   function showOverlay(html) { const o = $('#overlay'); o.innerHTML = html; o.classList.remove('hidden'); }
@@ -393,7 +429,7 @@ Ooo
     // remplace la version précédente venue de l'étable
     const prev = state.contenders.find(c => c.origin === 'etable' && c.name === name);
     if (prev) state.contenders = state.contenders.filter(c => c !== prev);
-    if (addContender({ name, color: $('#progColor').value, cells: res.cells, start: res.start }, 'etable')) showTab('pre');
+    if (addContender({ name, color: $('#progColor').value, cells: res.cells, start: res.start, source: code.value }, 'etable')) showTab('pre');
   });
   $('#addFromEditor').addEventListener('click', () => $('#sendToField').click());
 
@@ -503,11 +539,11 @@ Ooo
     const t = $('#pasteText').value.trim();
     try {
       let p;
-      if (t.startsWith('CW1|')) p = CW.asm.unpack(t);
+      if (/^CW\d+\|/.test(t)) p = CW.asm.unpack(t);
       else {
         const res = CW.asm.assemble(t);
         if (res.errors.length) throw new Error(res.errors.map(e => (e.line ? 'Ligne ' + e.line + ' : ' : '') + e.msg).join(' · '));
-        p = { name: 'Vache collée', cells: res.cells, start: res.start };
+        p = { name: 'Vache collée', cells: res.cells, start: res.start, source: t };
       }
       $('#pasteDialog').close();
       addContender(p, 'colle');
@@ -549,10 +585,9 @@ Ooo
           CW.audio.unlock();
           CW.audio.sing(CW.asm.disassemble(res.cells).map(l => CW.decode(l.cells[0])).filter(Boolean).map(d => d.op), 0, 0.45);
         } else if (act === 'edit') {
-          code.value = ex.source; $('#progName').value = ex.name; $('#progColor').value = ex.color;
-          showTab('etable');
+          takeAsBase({ name: ex.name, color: ex.color, source: ex.source, cells: res.cells, origin: 'exemple' });
         } else if (act === 'field') {
-          if (addContender({ name: ex.name, color: ex.color, cells: res.cells, start: res.start }, 'exemple')) showTab('pre');
+          if (addContender({ name: ex.name, color: ex.color, cells: res.cells, start: res.start, source: ex.source }, 'exemple')) showTab('pre');
         }
       });
       const opt = document.createElement('option');
@@ -560,11 +595,15 @@ Ooo
       sel.appendChild(opt);
     });
   }
+  $('#takeExample').addEventListener('click', () => {
+    const ex = CW.EXAMPLES.find(e => e.id === $('#exampleSelect').value);
+    if (ex) takeAsBase({ name: ex.name, color: ex.color, source: ex.source, cells: CW.asm.assemble(ex.source).cells, origin: 'exemple' });
+  });
   $('#addExample').addEventListener('click', () => {
     const ex = CW.EXAMPLES.find(e => e.id === $('#exampleSelect').value);
     if (!ex) return;
     const res = CW.asm.assemble(ex.source);
-    addContender({ name: ex.name, color: ex.color, cells: res.cells, start: res.start }, 'exemple');
+    addContender({ name: ex.name, color: ex.color, cells: res.cells, start: res.start, source: ex.source }, 'exemple');
   });
 
   // ======================================================================
@@ -608,7 +647,7 @@ Ooo
       ['bouze-land', 'jumping-jack-flash'].forEach(id => {
         const ex = CW.EXAMPLES.find(e => e.id === id);
         const res = CW.asm.assemble(ex.source);
-        state.contenders.push({ uid: ++state.uid, name: ex.name, color: ex.color, cells: res.cells, start: res.start, origin: 'exemple' });
+        state.contenders.push({ uid: ++state.uid, name: ex.name, color: ex.color, cells: res.cells, start: res.start, origin: 'exemple', source: ex.source });
       });
     }
     install();
