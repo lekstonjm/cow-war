@@ -86,5 +86,15 @@
       explain: "Une gourmande en Meuh! pur. Elle ne bouge pas : c'est son museau qui fait le tour du pré, et « Meuh. Meuh! » avale ce qu'il touche. Un burger du fermier avalé, c'est +1 point. Pour que la boucle ne s'arrête jamais, la case sous le museau ne doit pas être de l'herbe au moment du « Meuh? Meuh! » : elle la marque avec « Meuh. Meuh. » juste avant, et efface la marque avec « Meuh! Meuh! » juste après. Astuce : le museau avance de 2 cases par tour de boucle et le programme a une longueur impaire (9 cases). Les marques tombent donc toujours sur des cases impaires de son propre code, jamais sur la fin de boucle ni sur l'effacement, qui sont sur des cases paires. Sinon, en passant sur elle-même, elle se déréglerait !",
       source: "; LA RUMINANTE — Fait le tour du pré du bout du museau et avale les burgers.\nMeuh. Meuh.        ; je marque la case sous mon museau, pour entrer dans la boucle\nMeuh! Meuh?        ; une boucle sans fin :\n  Meuh! Meuh!      ;   j'efface la marque\n  Meuh. Meuh?      ;   case suivante…\n  Meuh. Meuh!      ;   …je l'avale (un burger ? miam !)\n  Meuh. Meuh?      ;   et la suivante…\n  Meuh. Meuh!      ;   …je l'avale aussi\n  Meuh. Meuh.      ;   je marque la case, pour que la boucle continue\nMeuh? Meuh!\n",
     },
+    {
+      id: "jumping-jack-flash-meuh",
+      name: "Jumping Jack Flash (Meuh!)",
+      color: "#1f8fa8",
+      level: "hardcore",
+      lang: "meuh",
+      short: "Saute sur sa truffe, encore et encore.",
+      explain: "La version Meuh! de Jumping Jack Flash, grâce à la paire « Meuh? Meuh? » : la vache saute sur sa truffe en emportant tout son programme. Huit « Meuh. Meuh? » envoient d'abord la truffe 8 cases après la fin du programme. Puis une petite boucle, entre « Meuh! Meuh? » et « Meuh? Meuh! », continue d'avancer tant que la truffe n'est pas sur de l'herbe, en avalant au passage ce qu'elle touche (« Meuh. Meuh! ») : un burger du fermier, c'est +1 point. Enfin « Meuh? Meuh? » : le programme est recopié sur la truffe, la vache y saute et tout recommence, 21 cases plus loin. Elle ne s'arrête jamais, écrase ce qui se trouve sur son point d'atterrissage, et laisse derrière elle des copies inertes, autant de leurres pour les bombardiers.",
+      source: "; JUMPING JACK FLASH (MEUH!) — Saute sur sa truffe, encore et encore.\nMeuh. Meuh?        ; ma truffe part en éclaireuse…\nMeuh. Meuh?\nMeuh. Meuh?\nMeuh. Meuh?\nMeuh. Meuh?\nMeuh. Meuh?\nMeuh. Meuh?\nMeuh. Meuh?        ; …8 cases après la fin de mon programme\nMeuh! Meuh?        ; tant qu'elle n'est pas sur de l'herbe :\n  Meuh. Meuh!      ;   elle avale ce qu'il y a (un burger ? miam !)\n  Meuh. Meuh?      ;   et avance encore\nMeuh? Meuh!\nMeuh? Meuh?        ; hop ! je saute sur ma truffe avec tout mon programme\n",
+    },
   ];
 })(typeof window !== 'undefined' ? window : globalThis);

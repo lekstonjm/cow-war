@@ -235,7 +235,7 @@ test('huit paires, des commentaires, des boucles bien fermées', () => {
   assert.deepStrictEqual(prog(L('mM eE ; uU\nuU hH'), 'meuh').cells, [19, 20, 21, 22, 23, 24, 25, 26]);
   assert.deepStrictEqual(prog('MEUUUH. meuh? Ook! Ook.', 'meuh').cells, [20, 26]); // on tolère les longs meuh et le Ook!
   assert.ok(/on ne dit que/.test(A.assembleMeuh('Meuh. Meuh? Moo').errors[0].msg));
-  assert.ok(/ne veut rien dire/.test(A.assembleMeuh('Meuh? Meuh?').errors[0].msg));
+  assert.deepStrictEqual(prog('Meuh? Meuh?', 'meuh').cells, [27]); // la neuvième paire : NEZ
   assert.ok(/par paires/.test(A.assembleMeuh('Meuh. Meuh? Meuh.').errors[0].msg));
   assert.ok(/jamais fermée/.test(A.assembleMeuh(L('uMU u')).errors[0].msg));
   assert.ok(/pas été ouverte/.test(A.assembleMeuh(L('U')).errors[0].msg));
@@ -274,6 +274,31 @@ test('Meuh. Meuh! avale un vrai burger : +1 point', () => {
   assert.strictEqual(m.players[0].score, 1);
   assert.strictEqual(m.core[at], 0);
   assert.strictEqual(m.players[0].cows[0].regs[0], 2);
+});
+test('Meuh? Meuh? : la vache saute sur sa truffe avec tout son programme', () => {
+  const m = machineWith('Meuh. Meuh?\nMeuh. Meuh?\nMeuh? Meuh?', {}, 'meuh');
+  const p = m.players[0], cow = p.cows[0], base = p.base;
+  m.step(); m.step();
+  assert.strictEqual(cow.muzzle, (base + 5) % 400);
+  const ev = m.step();
+  assert.ok(ev.jump);
+  assert.strictEqual(cow.pc, (base + 5) % 400);           // elle recommence au début de la copie
+  assert.strictEqual(cow.home, (base + 5) % 400);
+  assert.strictEqual(cow.muzzle, (base + 8) % 400);       // museau juste après la copie
+  assert.deepStrictEqual([0, 1, 2].map(k => m.core[(base + 5 + k) % 400]), [20, 20, 27]);
+  assert.deepStrictEqual([0, 1, 2].map(k => m.core[(base + k) % 400]), [20, 20, 27]); // l'ancienne copie reste
+});
+test('Jumping Jack Flash (Meuh!) saute sans fin et mange des burgers', () => {
+  const j = prog(CW.EXAMPLES.find(e => e.id === 'jumping-jack-flash-meuh').source, 'meuh');
+  let total = 0;
+  for (let s = 0; s < 6; s++) {
+    const m = new CW.Machine({ seed: s });
+    m.load([{ name: 'J', cells: j.cells }]);
+    while (!m.over) m.step();
+    assert.ok(m.players[0].alive);
+    total += m.players[0].score;
+  }
+  assert.ok(total / 6 > 10, 'moyenne ' + total / 6);
 });
 test('La Ruminante mange les burgers en solo, Le Tapis de Bouses bombarde', () => {
   const rum = prog(CW.EXAMPLES.find(e => e.id === 'ruminante').source, 'meuh');

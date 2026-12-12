@@ -23,7 +23,7 @@ Hooo
 `;
 
   const DEFAULT_MEUH = `; MA PREMIÈRE VACHE EN MEUH! — des Meuh, par paires, et rien d'autre.
-; Les boutons au-dessus écrivent les huit paires ; survole-les pour savoir ce qu'elles font.
+; Les boutons au-dessus écrivent les neuf paires ; survole-les pour savoir ce qu'elles font.
 Meuh. Meuh.        ; une bouse sous mon museau (herbe + 1)
 Meuh. Meuh!        ; je l'avale
 Meuh! Meuh?        ; tant que ce n'est pas de l'herbe…
@@ -691,7 +691,7 @@ Meuh? Meuh!        ; …je recommence
         }
       });
       const opt = document.createElement('option');
-      opt.value = ex.id; opt.textContent = ex.name + (meuh ? ' (Meuh)' : '');
+      opt.value = ex.id; opt.textContent = ex.name + (meuh && !/Meuh/.test(ex.name) ? ' (Meuh)' : '');
       sel.appendChild(opt);
     });
   }

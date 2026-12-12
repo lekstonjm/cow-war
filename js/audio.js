@@ -176,12 +176,13 @@
         moo({ pitch: base * 2, dur: 0.45, shape: ['e', 'eu', 'u'], bend: 0.9, gain: 0.3 });
         break;
       // ---- le Meuh! : deux petits meuglements, l'intonation suit la ponctuation ----
-      case 19: case 20: case 21: case 22: case 23: case 24: case 25: case 26: {
+      case 19: case 20: case 21: case 22: case 23: case 24: case 25: case 26: case 27: {
         const pair = CW.OPS[k].meuh; // « Meuh. Meuh? »
         [pair[4], pair[10]].forEach((p, n) => {
           const bend = p === '?' ? 1.45 : p === '!' ? 0.7 : 0.95;
           moo({ pitch: base * (p === '!' ? 1.15 : 1), dur: p === '!' ? 0.11 : 0.15, shape: ['m', 'eu', 'u'], bend, gain: p === '!' ? 0.32 : 0.24, at: n * 0.16 });
         });
+        if (k === 27) tone({ type: 'triangle', freq: 250, freqEnd: 1100, dur: 0.25, gain: 0.09, at: 0.3 }); // boing !
         if (k === 25) tone({ type: 'sine', freq: 420, freqEnd: 160, dur: 0.12, gain: 0.12, at: 0.32 }); // glup
         break;
       }

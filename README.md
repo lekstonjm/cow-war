@@ -34,9 +34,9 @@ qui exige `https` ou `localhost`.)
   Téléphone tourné en paysage (ou bouton « ⛶ Plein pré ») : il ne reste que le pré, le menu ☰ lance et met en pause.
 - **L'Étable** : l'éditeur. Écris en meuglements ou en clair, traduis dans un sens ou dans l'autre,
   écoute ton programme, vois les entiers qui seront posés sur le ruban, affiche ton **QR code**.
-- **Le Grimoire**, en bas de l'étable (mode facile) : huit programmes expliqués — *Bouze Land*, *Jumping Jack Flash*,
-  *Burger is my Passion*, *Go Out of My Land*, *Transhumance*, *La Grande Famille*, et deux en Meuh! :
-  *Le Tapis de Bouses* et *La Ruminante*.
+- **Le Grimoire**, en bas de l'étable (mode facile) : neuf programmes expliqués — *Bouze Land*, *Jumping Jack Flash*,
+  *Burger is my Passion*, *Go Out of My Land*, *Transhumance*, *La Grande Famille*, et trois en Meuh! :
+  *Le Tapis de Bouses*, *La Ruminante* et *Jumping Jack Flash (Meuh!)*.
 - **Le Manuel** : toutes les règles et toutes les instructions.
 
 ### Solo et multi
@@ -96,6 +96,7 @@ par paires. Chaque vache a un **museau** qui flaire une case du ruban (au dépar
 | `Meuh. Meuh.` / `Meuh! Meuh!` | `+` / `-` | `PLUS` / `MOINS` | ajouter / retirer 1 à la case sous le museau |
 | `Meuh! Meuh?` / `Meuh? Meuh!` | `[` / `]` | `TANTQUE` / `REFAIS` | boucle, tant que la case sous le museau n'est pas de l'herbe |
 | `Meuh. Meuh!` / `Meuh! Meuh.` | `,` / `.` | `AVALE` / `CRACHE` | avaler la case dans la panse (un burger est mangé) / la recracher |
+| `Meuh? Meuh?` | — | `NEZ` | sauter sur sa truffe : la vache recopie tout son programme à partir du museau et y recommence depuis le début |
 
 Les répétitions et la casse ne comptent pas (`MEUUUH!`), et `Ook.` est accepté aussi. Le Meuh! se code avec les mêmes
 entiers que le meuglement : les deux sortes de vaches s'affrontent sur le même pré.

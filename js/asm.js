@@ -63,7 +63,7 @@
     SIDIFF: 16,
     SIINF: 17,
     VEAU: 18, SPL: 18,
-    RECULE: 19, AVANCE: 20, MOINS: 21, PLUS: 22, TANTQUE: 23, REFAIS: 24, AVALE: 25, CRACHE: 26,
+    RECULE: 19, AVANCE: 20, MOINS: 21, PLUS: 22, TANTQUE: 23, REFAIS: 24, AVALE: 25, CRACHE: 26, NEZ: 27,
   };
   const LABEL_RE = () => (dialect >= 3 ? /^Ho+/ : /^O(o*)/);
   const ACTIONS = {};
@@ -356,7 +356,7 @@
   }
 
   // ======================================================================
-  // Le Meuh : huit lettres, à la brainfuck
+  // Le Meuh : neuf paires, à la brainfuck
   // ======================================================================
   // Chaque instruction est une paire de mots « Meuh » ponctués : . ? ou !
   // On tolère les répétitions et la casse (Meuuuh!, MEUH?), et même « Ook » pour les vrais programmes Ook!.
@@ -367,7 +367,7 @@
     if (!o.meuh) return;
     MEUH[o.meuh[4] + o.meuh[10]] = o.code;
     MEUH_PAIR[o.code] = o.meuh;
-    MEUH_LETTER[o.letter] = o.code;
+    if (o.letter) MEUH_LETTER[o.letter] = o.code;
   });
   const MEUH_WORD = /^(?:m+e+u+h+|o+o+k+)([.?!])/i;
 
@@ -396,7 +396,7 @@
         const at = half.line;
         half = null;
         const code = MEUH[key];
-        if (code === undefined) { errors.push({ line: at, msg: '« Meuh? Meuh? » ne veut rien dire (c\'est la seule paire qui n\'est pas une instruction)' }); continue; }
+        if (code === undefined) { errors.push({ line: at, msg: 'paire inconnue' }); continue; }
         if (code === OP.TANTQUE) stack.push(at);
         if (code === OP.REFAIS && !stack.pop()) errors.push({ line: at, msg: 'ce « Meuh? Meuh! » ferme une boucle qui n\'a pas été ouverte par un « Meuh! Meuh? »' });
         const last = map[map.length - 1];

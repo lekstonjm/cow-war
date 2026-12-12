@@ -18,6 +18,8 @@ const meta = {
   explain:`Le Meuh! en action. « Meuh. Meuh. » ajoute 1 à la case sous le museau : de l'herbe (0) devient une bouse (1). « Meuh. Meuh! » l'avale : la panse contient maintenant une bouse. Puis vient la boucle, entre « Meuh! Meuh? » et « Meuh? Meuh! » : le museau avance de 3 cases (trois « Meuh. Meuh? ») et recrache la bouse (« Meuh! Meuh. »). La case sous le museau vient de recevoir une bouse : ce n'est pas de l'herbe, donc la boucle recommence, sans fin. Elle pose une bouse toutes les 5 instructions, en tapis bien serré. Mais c'est une kamikaze : après un tour de pré, son museau revient sur son propre programme… et elle finit par s'embourber elle-même.`},
  ruminante: {id:'ruminante', name:'La Ruminante', color:'#6a8f3a', level:'hardcore', lang:'meuh', short:'Fait le tour du pré du bout du museau et avale les burgers.',
   explain:`Une gourmande en Meuh! pur. Elle ne bouge pas : c'est son museau qui fait le tour du pré, et « Meuh. Meuh! » avale ce qu'il touche. Un burger du fermier avalé, c'est +1 point. Pour que la boucle ne s'arrête jamais, la case sous le museau ne doit pas être de l'herbe au moment du « Meuh? Meuh! » : elle la marque avec « Meuh. Meuh. » juste avant, et efface la marque avec « Meuh! Meuh! » juste après. Astuce : le museau avance de 2 cases par tour de boucle et le programme a une longueur impaire (9 cases). Les marques tombent donc toujours sur des cases impaires de son propre code, jamais sur la fin de boucle ni sur l'effacement, qui sont sur des cases paires. Sinon, en passant sur elle-même, elle se déréglerait !`},
+ jjfmeuh: {id:'jumping-jack-flash-meuh', file:'jjf', name:'Jumping Jack Flash (Meuh!)', color:'#1f8fa8', level:'hardcore', lang:'meuh', short:'Saute sur sa truffe, encore et encore.',
+  explain:`La version Meuh! de Jumping Jack Flash, grâce à la paire « Meuh? Meuh? » : la vache saute sur sa truffe en emportant tout son programme. Huit « Meuh. Meuh? » envoient d'abord la truffe 8 cases après la fin du programme. Puis une petite boucle, entre « Meuh! Meuh? » et « Meuh? Meuh! », continue d'avancer tant que la truffe n'est pas sur de l'herbe, en avalant au passage ce qu'elle touche (« Meuh. Meuh! ») : un burger du fermier, c'est +1 point. Enfin « Meuh? Meuh? » : le programme est recopié sur la truffe, la vache y saute et tout recommence, 21 cases plus loin. Elle ne s'arrête jamais, écrase ce qui se trouve sur son point d'atterrissage, et laisse derrière elle des copies inertes, autant de leurres pour les bombardiers.`},
 };
 let out = `/*
  * COW WAR — le grimoire du fermier : programmes d'exemple (mode facile).
@@ -28,10 +30,10 @@ let out = `/*
   const CW = root.CW = root.CW || {};
   CW.EXAMPLES = [
 `;
-for (const k of ['bouze','jjf','burger','gooout','imp','famille','tapis','ruminante']) {
+for (const k of ['bouze','jjf','burger','gooout','imp','famille','tapis','ruminante','jjfmeuh']) {
   const m = meta[k];
   const lang = m.lang || 'moo';
-  const src = fs.readFileSync(__dirname + '/../examples/' + k + (lang === 'meuh' ? '.meuh' : '.txt'),'utf8').replace(/\n+$/,'');
+  const src = fs.readFileSync(__dirname + '/../examples/' + (m.file || k) + (lang === 'meuh' ? '.meuh' : '.txt'),'utf8').replace(/\n+$/,'');
   const moo = lang === 'meuh' ? src + '\n' : CW.asm.translate(src,'moo');
   const check = lang === 'meuh' ? CW.asm.assembleMeuh(moo) : CW.asm.assemble(moo);
   if (check.errors.length) throw new Error(k + ' : ' + JSON.stringify(check.errors));

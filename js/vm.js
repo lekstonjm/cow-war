@@ -27,12 +27,13 @@
  *
  * Une vache qui tombe sur un entier qu'elle ne sait pas interpréter avance d'une case.
  *
- * LE MEUH! (codes 19 à 26) : huit instructions sans opérande, à la brainfuck, qui
+ * LE MEUH! (codes 19 à 27) : neuf instructions sans opérande, à la brainfuck, qui
  * s'écrivent par paires de « Meuh. », « Meuh? », « Meuh! » (comme le langage Ook!).
  * Chaque vache a aussi un MUSEAU, une seconde tête posée sur le ruban (au départ :
  * juste après son programme) : on le déplace, on ajoute ou retire 1 à la case
  * dessous, on boucle tant que cette case n'est pas de l'herbe, on l'avale dans la
- * panse (un burger du fermier est mangé) ou on y recrache la panse.
+ * panse (un burger du fermier est mangé) ou on y recrache la panse. Et la vache
+ * peut sauter sur sa truffe : elle y recopie tout son programme et y recommence.
  */
 (function (root) {
   'use strict';
@@ -72,6 +73,7 @@
     { code: 24, name: 'REFAIS',  moo: 'REFAIS',  meuh: 'Meuh? Meuh!', letter: 'U', arity: 0, glyph: '⟧', desc: "Fin de boucle : si la case sous le museau n'est pas de l'herbe, revenir au début de la boucle." },
     { code: 25, name: 'AVALE',   moo: 'AVALE',   meuh: 'Meuh. Meuh!', letter: 'h', arity: 0, glyph: '⤓', desc: 'Avaler la case sous le museau dans la panse (Heu). Un burger du fermier est mangé : +1 point.' },
     { code: 26, name: 'CRACHE',  moo: 'CRACHE',  meuh: 'Meuh! Meuh.', letter: 'H', arity: 0, glyph: '⤒', desc: 'Recracher la panse (Heu) sur la case sous le museau.' },
+    { code: 27, name: 'NEZ',     moo: 'NEZ',     meuh: 'Meuh? Meuh?', arity: 0, glyph: '🦘', desc: "Sauter sur sa truffe : la vache recopie tout son programme à partir du museau et y recommence depuis le début (le museau se remet juste après)." },
   ];
   const OP = {};
   OPS.forEach(o => { OP[o.name] = o.code; });
@@ -186,6 +188,7 @@
           color: p.color || '#c0392b',
           base,
           length: len,
+          start: p.start || 0,
           score: 0,
           alive: true,
           diedAt: null,
@@ -419,6 +422,18 @@
             this.write(cow.muzzle, cow.regs[0], pi);
             ev.writes.push(cow.muzzle);
             break;
+          case OP.NEZ: {
+            // saute sur sa truffe en emportant son programme
+            const len = player.length, src = cow.home, dst = cow.muzzle;
+            const buf = [];
+            for (let k = 0; k < len; k++) buf.push(this.core[mod(src + k, n)]);
+            for (let k = 0; k < len; k++) { this.write(dst + k, buf[k], pi); ev.writes.push(mod(dst + k, n)); }
+            cow.home = dst;
+            cow.muzzle = mod(dst + len, n);
+            next = mod(dst + (player.start || 0), n);
+            ev.jump = true; ev.home = dst; ev.leap = { from: src, to: dst, len };
+            break;
+          }
         }
         if (d.op >= OP.RECULE) cow.sniffs = true;
       }
