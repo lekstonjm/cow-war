@@ -3,7 +3,7 @@
  *
  * Deux écritures possibles, ligne par ligne :
  *
- *  Meuglement :  Hoo  m Prout wHeu        (ou collé : HoomProutwHeu)
+ *  Meuglement :  Hoo  m Prout aHeu        (ou collé : HoomProutaHeu)
  *  En clair   :  boucle: MOV BOUSE, [R1]
  *
  * ---- Le meuglement --------------------------------------------------------
@@ -26,9 +26,9 @@
  *  Les ESTOMACS (registres) : Heu, Heeu, Heeeu, Heeeeu.
  *  (H majuscule : le h minuscule est un silence.)
  *
- *  Les ADRESSES : w (en avant) ou W (en arrière) devant une valeur, une étiquette
+ *  Les ADRESSES : a (« à », en avant) ou A (en arrière) devant une valeur, une étiquette
  *  ou un estomac. Elles sont comptées depuis la MAISON de la vache :
- *     wHeu = la case à Heu cases après la maison ;  Weee = 30 cases avant.
+ *     aHeu = la case à Heu cases après la maison ;  Aeee = 30 cases avant.
  *
  *  Tout peut être collé tant que ce n'est pas ambigu ; sinon on met une espace.
  *
@@ -63,8 +63,9 @@
     SIDIFF: 16,
     SIINF: 17,
     VEAU: 18, SPL: 18,
+    RECULE: 19, AVANCE: 20, MOINS: 21, PLUS: 22, TANTQUE: 23, REFAIS: 24, AVALE: 25, CRACHE: 26,
   };
-  const LABEL_RE = () => (dialect === 3 ? /^Ho+/ : /^O(o*)/);
+  const LABEL_RE = () => (dialect >= 3 ? /^Ho+/ : /^O(o*)/);
   const ACTIONS = {};
   OPS.forEach(o => { if (/^[mM]+$/.test(o.moo)) ACTIONS[o.moo] = o.code; });
 
@@ -78,8 +79,9 @@
   // Écriture en vigueur pendant l'analyse, pour convertir un vieux code :
   //   1 : e = 100, u = 10, h = 1, estomacs Hu…, étiquettes O, Oo…
   //   2 : e = 10, u = 1, h = silence, estomacs Hu…, étiquettes O, Oo…
-  //   3 : comme 2, mais estomacs Heu… et étiquettes Ho, Hoo… (actuelle)
-  let dialect = 3;
+  //   3 : comme 2, mais estomacs Heu… et étiquettes Ho, Hoo…
+  //   4 : comme 3, mais adresses a / A au lieu de w / W (actuelle)
+  let dialect = 4;
 
   /** 35 → « eeeuuuuu », −12 → « greuu ». Au-delà de 99, on écrit en chiffres (meugler 34 e serait illisible). */
   function mooNumber(v) {
@@ -113,7 +115,8 @@
   function readMooOperand(s, i) {
     const start = i;
     const o = { kind: null, value: null, addr: null, rnd: false };
-    if (s[i] === 'w' || s[i] === 'W') { o.addr = s[i] === 'w' ? '+' : '-'; i++; while (s[i] === ' ' || s[i] === '\t' || (s[i] === 'h' && dialect >= 2)) i++; }
+    const fwd = dialect >= 4 ? 'a' : 'w', bwd = dialect >= 4 ? 'A' : 'W';
+    if (s[i] === fwd || s[i] === bwd) { o.addr = s[i] === fwd ? '+' : '-'; i++; while (s[i] === ' ' || s[i] === '\t' || (s[i] === 'h' && dialect >= 2)) i++; }
     const rest = s.slice(i);
     let m;
     if ((m = rest.match(LABEL_RE()))) { o.kind = 'label'; o.value = m[0]; }
@@ -121,21 +124,24 @@
       if (m[1].length > 4) throw new Error('« ' + m[0] + ' » : une vache n\'a que quatre estomacs');
       o.kind = 'reg'; o.value = m[1].length - 1;
     }
-    else if (dialect === 3 && (m = rest.match(/^H(e+)u/))) {
+    else if (dialect >= 3 && (m = rest.match(/^H(e+)u/))) {
       if (m[1].length > 4) throw new Error('« ' + m[0] + ' » : une vache n\'a que quatre estomacs (Heu à Heeeeu)');
       o.kind = 'reg'; o.value = m[1].length - 1;
     }
-    else if (dialect === 3 && /^Hu/.test(rest)) {
+    else if (dialect >= 3 && /^Hu/.test(rest)) {
       const bad = rest.match(/^Hu+/)[0];
       throw new Error('« ' + bad + ' » : les estomacs s\'écrivent maintenant Heu, Heeu, Heeeu, Heeeeu (ici H' + 'e'.repeat(Math.min(bad.length - 1, 4)) + 'u)');
     }
-    else if (dialect === 3 && /^O/.test(rest)) {
+    else if (dialect >= 3 && /^O/.test(rest)) {
       const bad = rest.match(/^Oo*/)[0];
       throw new Error('« ' + bad + ' » : les étiquettes s\'écrivent maintenant Ho, Hoo, Hooo… (ici H' + 'o'.repeat(bad.length) + ')');
     }
     else if ((m = rest.match(/^Hm+/))) { o.kind = 'num'; o.value = 0; }
     else if ((m = rest.match(/^[Pp]r+o+u+t+/))) { o.kind = 'const'; o.value = OP.BOUSE; }
     else if ((m = rest.match(/^[Mm]ia+m+/))) { o.kind = 'const'; o.value = OP.BURGER; }
+    else if (dialect >= 4 && /^[wW]/.test(rest)) {
+      throw new Error('« ' + (rest.match(/^\S+/) || [''])[0] + ' » : les adresses s\'écrivent maintenant a (en avant) ou A (en arrière) : aHeu, Aeee');
+    }
     else if ((m = rest.match(dialect === 1 ? /^(?:[Gg]r)?(?:e+u*h*|u+h*|h+)/ : /^(?:[Gg]r)?(?:e+u*|u+)/))) { o.kind = 'num'; o.value = parseMooNumber(m[0]); }
     else if (rest[0] === '?') { o.kind = 'num'; o.value = 0; m = ['']; } // ? tout seul : n'importe où sur le ruban
     else if (/^[Gg]r/.test(rest)) throw new Error('« ' + (rest.match(/^\S+/) || [''])[0] + ' » : gr doit être suivi d\'un nombre (gruuu = −3, greuu = −12)');
@@ -350,6 +356,47 @@
   }
 
   // ======================================================================
+  // Le Meuh : huit lettres, à la brainfuck
+  // ======================================================================
+  const MEUH = {};
+  OPS.forEach(o => { if (o.meuh) MEUH[o.meuh] = o.code; });
+  const MEUH_LETTER = {};
+  OPS.forEach(o => { if (o.meuh) MEUH_LETTER[o.code] = o.meuh; });
+
+  /** Assemble un programme en Meuh pur : m M e E u U h H, espaces libres, « ; » pour un commentaire. */
+  function assembleMeuh(src) {
+    const errors = [];
+    const cells = [];
+    const map = [];
+    const stack = [];
+    src.replace(/\r/g, '').split('\n').forEach((line, li) => {
+      const body = line.split(';')[0];
+      const addr = cells.length;
+      for (const ch of body) {
+        if (/\s/.test(ch)) continue;
+        if (MEUH[ch] === undefined) {
+          errors.push({ line: li + 1, msg: '« ' + ch + ' » : en Meuh, il n\'y a que m M e E u U h H (un commentaire commence par ;)' });
+          continue;
+        }
+        if (ch === 'u') stack.push(li + 1);
+        if (ch === 'U' && !stack.pop()) errors.push({ line: li + 1, msg: 'ce U ferme une boucle qui n\'a pas été ouverte par un u' });
+        cells.push(MEUH[ch]);
+      }
+      if (cells.length > addr) map.push({ line: li + 1, addr, len: cells.length - addr });
+    });
+    stack.forEach(l => errors.push({ line: l, msg: 'ce u ouvre une boucle qui n\'est jamais fermée par un U' }));
+    if (cells.length > MAX_PROGRAM) errors.push({ line: 0, msg: 'programme trop long : ' + cells.length + ' cases (maximum ' + MAX_PROGRAM + ')' });
+    if (cells.length === 0 && !errors.length) errors.push({ line: 0, msg: 'programme vide : la vache n\'a rien à brouter' });
+    return { cells, start: 0, errors, map, labels: {} };
+  }
+
+  /** Des entiers écrits uniquement en Meuh ? Renvoie la suite de lettres, sinon null. */
+  function toMeuh(cells) {
+    if (!cells.length || !cells.every(v => MEUH_LETTER[v])) return null;
+    return cells.map(v => MEUH_LETTER[v]).join('');
+  }
+
+  // ======================================================================
   // Rendu (traduction)
   // ======================================================================
 
@@ -362,7 +409,7 @@
       else core = names && names[o.value] ? names[o.value] : o.value;
       if (o.addr && o.kind === 'num' && o.value === 0) core = 'Hmm';
       if (o.rnd && o.kind === 'num' && o.value === 0) core = '';
-      return (o.addr === '+' ? 'w' : o.addr === '-' ? 'W' : '') + core + (o.rnd ? '?' : '');
+      return (o.addr === '+' ? 'a' : o.addr === '-' ? 'A' : '') + core + (o.rnd ? '?' : '');
     }
     let core;
     if (o.kind === 'num') core = o.rnd && o.value === 0 ? '' : String(o.value);
@@ -380,13 +427,13 @@
   }
 
   /**
-   * Convertit un code meuglé d'une ancienne écriture (version 1 ou 2, voir « dialect ») vers l'actuelle.
+   * Convertit un code meuglé d'une ancienne écriture (version 1 à 3, voir « dialect ») vers l'actuelle.
    * Renvoie le nouveau source, ou null si l'ancien code ne s'assemblait pas.
    */
   function fromLegacy(src, version) {
     dialect = version || 1;
     let parsed;
-    try { parsed = parse(src); } finally { dialect = 3; }
+    try { parsed = parse(src); } finally { dialect = 4; }
     if (parsed.some(L => L.error)) return null;
     return render(parsed, 'moo', true);
   }
@@ -466,6 +513,7 @@
         addr: i, len: 1 + d.def.arity,
         clair: (d.def.name + ' ' + operands.map(o => renderOperand(o, 'clair')).join(', ')).trim(),
         moo: (d.def.moo + ' ' + operands.map(o => renderOperand(o, 'moo')).join(' ')).trim(),
+        meuh: d.def.meuh || null,
         cells: cells.slice(i, i + 1 + d.def.arity),
       });
       i += 1 + d.def.arity;
@@ -504,5 +552,8 @@
   }
 
   CW.MAX_PROGRAM = MAX_PROGRAM;
-  CW.asm = { parse, assemble, translate, fromLegacy, disassemble, describeCell, mooNumber, parseMooNumber, pack, unpack, ACTIONS, MNEMONICS };
+  /** Assemble un source selon sa langue : 'moo' (meuglement, par défaut) ou 'meuh'. */
+  function build(src, lang) { return lang === 'meuh' ? assembleMeuh(src) : assemble(src); }
+
+  CW.asm = { parse, assemble, assembleMeuh, build, toMeuh, MEUH, translate, fromLegacy, disassemble, describeCell, mooNumber, parseMooNumber, pack, unpack, ACTIONS, MNEMONICS };
 })(typeof window !== 'undefined' ? window : globalThis);

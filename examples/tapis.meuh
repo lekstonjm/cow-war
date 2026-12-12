@@ -1,0 +1,6 @@
+E          ; la case sous mon museau : herbe + 1 = une bouse
+h          ; je l'avale : ma panse contient une bouse
+u          ; tant que la case sous mon museau n'est pas de l'herbe…
+  MMM      ;   mon museau avance de 3 cases
+  H        ;   et je recrache une bouse
+U          ; …je recommence (la bouse que je viens de cracher, ce n'est pas de l'herbe)

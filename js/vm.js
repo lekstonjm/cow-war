@@ -26,6 +26,13 @@
  * qu'on lui donne une simple valeur v, l'adresse est maison + v.
  *
  * Une vache qui tombe sur un entier qu'elle ne sait pas interpréter avance d'une case.
+ *
+ * LE MEUH (codes 19 à 26) : huit instructions sans opérande, à la brainfuck.
+ * Chaque vache a aussi un MUSEAU, une seconde tête posée sur le ruban (au départ :
+ * juste après son programme). m/M déplacent le museau, e/E retirent/ajoutent 1 à
+ * la case sous le museau, u/U sont les boucles (tant que la case sous le museau
+ * n'est pas de l'herbe), h avale la case dans la panse (un burger du fermier est
+ * mangé), H recrache la panse sur la case.
  */
 (function (root) {
   'use strict';
@@ -55,6 +62,15 @@
     { code: 16, name: 'SIDIFF',   moo: 'Mmmmm', arity: 2, glyph: '≠?', desc: "Si A ≠ B, exécuter l'instruction suivante, sinon l'enjamber." },
     { code: 17, name: 'SIINF',    moo: 'MMmmm', arity: 2, glyph: '<?', desc: "Si A < B, exécuter l'instruction suivante, sinon l'enjamber." },
     { code: 18, name: 'VEAU',     moo: 'mM',    arity: 1, glyph: '🐄', desc: 'Mettre bas un veau en A : une nouvelle tête pour le troupeau (8 max). Il hérite des estomacs et de la maison de sa mère.' },
+    // ---- le Meuh : huit lettres, à la brainfuck ----
+    { code: 19, name: 'RECULE',   moo: 'RECULE',  meuh: 'm', arity: 0, glyph: '◂', desc: "Le museau recule d'une case." },
+    { code: 20, name: 'AVANCE',   moo: 'AVANCE',  meuh: 'M', arity: 0, glyph: '▸', desc: "Le museau avance d'une case." },
+    { code: 21, name: 'MOINS',    moo: 'MOINS',   meuh: 'e', arity: 0, glyph: '▿', desc: 'Retirer 1 à la case sous le museau.' },
+    { code: 22, name: 'PLUS',     moo: 'PLUS',    meuh: 'E', arity: 0, glyph: '▵', desc: "Ajouter 1 à la case sous le museau (de l'herbe devient une bouse, une bouse un burger…)." },
+    { code: 23, name: 'TANTQUE',  moo: 'TANTQUE', meuh: 'u', arity: 0, glyph: '⟦', desc: "Début de boucle : si la case sous le museau est de l'herbe, sauter après le U correspondant." },
+    { code: 24, name: 'REFAIS',   moo: 'REFAIS',  meuh: 'U', arity: 0, glyph: '⟧', desc: "Fin de boucle : si la case sous le museau n'est pas de l'herbe, revenir après le u correspondant." },
+    { code: 25, name: 'AVALE',    moo: 'AVALE',   meuh: 'h', arity: 0, glyph: '⤓', desc: 'Avaler la case sous le museau dans la panse (Heu). Un burger du fermier est mangé : +1 point.' },
+    { code: 26, name: 'CRACHE',   moo: 'CRACHE',  meuh: 'H', arity: 0, glyph: '⤒', desc: 'Recracher la panse (Heu) sur la case sous le museau.' },
   ];
   const OP = {};
   OPS.forEach(o => { OP[o.name] = o.code; });
@@ -173,7 +189,7 @@
           alive: true,
           diedAt: null,
           cause: null,
-          cows: [this.newCow(pc, null, false, base)],
+          cows: [this.newCow(pc, null, false, base, base + len)],
           next: 0,
           executed: 0,
         });
@@ -181,8 +197,25 @@
       for (let b = 0; b < this.burgersStart; b++) this.spawnBurger();
     }
 
-    newCow(pc, regs, calf, home) {
-      return { id: ++this.cowId, pc, home: mod(home != null ? home : pc, this.size), regs: regs ? regs.slice() : new Array(NREG).fill(0), calf: !!calf, prev: pc };
+    newCow(pc, regs, calf, home, muzzle) {
+      return {
+        id: ++this.cowId, pc, home: mod(home != null ? home : pc, this.size),
+        muzzle: mod(muzzle != null ? muzzle : pc, this.size), sniffs: false,
+        regs: regs ? regs.slice() : new Array(NREG).fill(0), calf: !!calf, prev: pc,
+      };
+    }
+
+    /** Cherche le u / U correspondant (le Meuh), en partant de pc dans la direction dir. -1 si aucun. */
+    matchLoop(pc, dir) {
+      const open = OP.TANTQUE, close = OP.REFAIS;
+      let depth = 0;
+      for (let k = 1; k < this.size; k++) {
+        const a = mod(pc + dir * k, this.size);
+        const v = this.core[a];
+        if (v === (dir > 0 ? open : close)) depth++;
+        else if (v === (dir > 0 ? close : open)) { if (depth === 0) return a; depth--; }
+      }
+      return -1;
     }
 
     burgerCount() {
@@ -349,14 +382,46 @@
           case OP.VEAU: {
             const at = this.addrOf(cow, pc, m[0], a);
             if (player.cows.length < MAX_HERD) {
-              const calf = this.newCow(at, cow.regs, true, cow.home);
+              const calf = this.newCow(at, cow.regs, true, cow.home, cow.muzzle);
               player.cows.splice(player.next + 1, 0, calf);
               ev.spawned = { id: calf.id, pc: at };
             }
             break;
           }
+          // ---- le Meuh ----
+          case OP.RECULE: case OP.AVANCE:
+            cow.muzzle = mod(cow.muzzle + (d.op === OP.AVANCE ? 1 : -1), n);
+            break;
+          case OP.MOINS: case OP.PLUS:
+            this.write(cow.muzzle, this.core[cow.muzzle] + (d.op === OP.PLUS ? 1 : -1), pi);
+            ev.writes.push(cow.muzzle);
+            break;
+          case OP.TANTQUE: case OP.REFAIS: {
+            const grass = this.core[cow.muzzle] === 0;
+            if (d.op === OP.TANTQUE ? grass : !grass) {
+              const t = this.matchLoop(pc, d.op === OP.TANTQUE ? 1 : -1);
+              if (t >= 0) { next = mod(t + 1, n); ev.jump = true; }
+            }
+            break;
+          }
+          case OP.AVALE: {
+            const at = cow.muzzle;
+            cow.regs[0] = this.core[at];
+            if (this.natural[at]) {
+              player.score++;
+              ev.ate = true; ev.natural = true; ev.ateAt = at;
+              this.core[at] = 0; this.natural[at] = 0; this.owner[at] = -1;
+            }
+            break;
+          }
+          case OP.CRACHE:
+            this.write(cow.muzzle, cow.regs[0], pi);
+            ev.writes.push(cow.muzzle);
+            break;
         }
+        if (d.op >= OP.RECULE) cow.sniffs = true;
       }
+      ev.muzzle = cow.muzzle;
 
       player.executed++;
       cow.prev = pc;

@@ -174,7 +174,7 @@
       if (duration > 30 && moo) this.bubbles.push({ cow: ev.cow, text: moo, t0: now, dur: Math.max(500, duration * 1.6), color: p.color });
       if (this.bubbles.length > 12) this.bubbles.splice(0, this.bubbles.length - 12);
       ev.writes.forEach(a => this.flashes.set(a, now));
-      if (ev.ate) this.burst(ev.from, ev.natural ? ['#ffd54a', '#e67e22', '#ff6b81'] : ['#ccc'], ev.natural ? 14 : 5, 'heart');
+      if (ev.ate) this.burst(ev.ateAt != null ? ev.ateAt : ev.from, ev.natural ? ['#ffd54a', '#e67e22', '#ff6b81'] : ['#ccc'], ev.natural ? 14 : 5, 'heart');
       if (ev.spawned) {
         const c = this.makeVis(ev.spawned.id, ev.spawned.pc, ev.player, true);
         c.from = this.cellXY(ev.from); c.to = this.cellXY(ev.spawned.pc); c.t0 = now; c.dur = Math.max(200, duration); c.jump = true;
@@ -276,6 +276,9 @@
         g.strokeStyle = '#fff'; g.lineWidth = 2; g.setLineDash([4, 3]);
         roundRect(g, p.x - cs / 2, p.y - cs / 2, cs, cs, cs * 0.2); g.stroke(); g.setLineDash([]);
       }
+
+      // museaux (le Meuh) : une truffe rose sur la case que flaire chaque vache
+      m.players.forEach(pl => { if (pl.alive) pl.cows.forEach(c => { if (c.sniffs) this.drawMuzzle(g, this.cellXY(c.muzzle), cs, pl.color); }); });
 
       // vaches (les mortes d'abord, puis par ligne)
       const list = [...this.cowsVis.values()].sort((a, b) => (a.cur ? a.cur.y : 0) - (b.cur ? b.cur.y : 0));
@@ -385,6 +388,18 @@
     }
 
     /** Une vache, vue de profil. (x,y) = centre de la case, s = taille de case. */
+    drawMuzzle(g, p, cs, color) {
+      const w = cs * 0.34, h = cs * 0.24;
+      g.save();
+      g.translate(p.x, p.y - cs * 0.36);
+      g.fillStyle = '#f4a6b8'; g.strokeStyle = color; g.lineWidth = Math.max(1.2, cs * 0.07);
+      g.beginPath(); g.ellipse(0, 0, w, h, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#7a3044';
+      g.beginPath(); g.ellipse(-w * 0.4, 0, w * 0.15, h * 0.32, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(w * 0.4, 0, w * 0.15, h * 0.32, 0, 0, Math.PI * 2); g.fill();
+      g.restore();
+    }
+
     drawCow(g, x, y, s, color, facing, phase, o) {
       o = o || {};
       // ombre au sol

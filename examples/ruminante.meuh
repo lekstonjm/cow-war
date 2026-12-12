@@ -1,0 +1,7 @@
+E          ; je marque la case sous mon museau, pour entrer dans la boucle
+u          ; une boucle sans fin :
+  e        ;   j'efface la marque
+  M h      ;   case suivante : je l'avale (un burger ? miam !)
+  M h      ;   et la suivante
+  E        ;   je marque la case, pour que la boucle continue
+U

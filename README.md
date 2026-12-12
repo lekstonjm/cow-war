@@ -13,14 +13,14 @@ Ho    m     Hooo Heeu         ; Heeu = la distance jusqu'à ma fin
 Hoo   m     eeeuuuuu? Heu     ; Heu  = un nombre au hasard (0 à 34)
       Mmm   e Heu             ; Heu  = Heu × 10
       Mm    Heeu Heu          ; Heu  = Heu + Heeu : je vise après ma fin
-      m     Prout wHeu        ; Prout ! une bouse là-bas
+      m     Prout aHeu        ; Prout ! une bouse là-bas
       mmmm  Hoo               ; et on recommence
 Hooo
 ```
 
 ## Jouer
 
-Aucun outil de build : c'est une page web statique.
+Aucun outil de build : c'est une page aeb statique.
 
 ```sh
 python3 -m http.server 8000     # puis ouvrir http://localhost:8000
@@ -34,8 +34,9 @@ qui exige `https` ou `localhost`.)
   Téléphone tourné en paysage (ou bouton « ⛶ Plein pré ») : il ne reste que le pré, le menu ☰ lance et met en pause.
 - **L'Étable** : l'éditeur. Écris en meuglements ou en clair, traduis dans un sens ou dans l'autre,
   écoute ton programme, vois les entiers qui seront posés sur le ruban, affiche ton **QR code**.
-- **Le Grimoire**, en bas de l'étable (mode facile) : six programmes expliqués — *Bouze Land*, *Jumping Jack Flash*,
-  *Burger is my Passion*, *Go Out of My Land*, *Transhumance*, *La Grande Famille*.
+- **Le Grimoire**, en bas de l'étable (mode facile) : huit programmes expliqués — *Bouze Land*, *Jumping Jack Flash*,
+  *Burger is my Passion*, *Go Out of My Land*, *Transhumance*, *La Grande Famille*, et deux en Meuh :
+  *Le Tapis de Bouses* et *La Ruminante*.
 - **Le Manuel** : toutes les règles et toutes les instructions.
 
 ### Solo et multi
@@ -78,13 +79,28 @@ un `?` tout seul tire n'importe où sur le ruban (0 à 399). Pas de centaines : 
 
 **Les étiquettes** : `Ho`, `Hoo`, `Hooo`… en début de ligne ; ailleurs elles valent leur distance depuis le début du programme.
 
-**Les adresses** : `w` (en avant) ou `W` (en arrière) devant une valeur, une étiquette ou un estomac, comptées depuis
-la maison : `wHeu`, `Wee`, `weee?`, `w?`, `wHooo`. En clair : `[R1]`, `[-20]`, `[30?]`, `[?]`, `[fin]`.
+**Les adresses** : `a` (« à », en avant) ou `A` (en arrière) devant une valeur, une étiquette ou un estomac, comptées depuis
+la maison : `aHeu`, `Aee`, `aeee?`, `a?`, `aHooo`. En clair : `[R1]`, `[-20]`, `[30?]`, `[?]`, `[fin]`.
 
-Tout peut se coller quand ce n'est pas ambigu : `Hoo m Prout wHeu` s'écrit aussi `HoomProutwHeu`.
+Tout peut se coller quand ce n'est pas ambigu : `Hoo m Prout aHeu` s'écrit aussi `HoomProutaHeu`.
 Le `h` est un silence qui sépare deux mots collés : `eehuuu` = 20 puis 3. Un estomac s'arrête à son premier `u` : `Heeuuu` = `Heeu` puis 2.
 
-Tous les sons (meuglements, *prrt*, *miam*, *mooow* des sauts) sont synthétisés en Web Audio.
+### Le Meuh, pour les puristes
+
+Une deuxième langue, à la façon de *brainfuck* : huit lettres, celles de « meuh » en minuscule et en majuscule.
+Chaque vache a un **museau** qui flaire une case du ruban (au départ, juste après son programme).
+
+| Meuh | En clair | Effet |
+|---|---|---|
+| `m` / `M` | `RECULE` / `AVANCE` | le museau recule / avance d'une case |
+| `e` / `E` | `MOINS` / `PLUS` | retirer / ajouter 1 à la case sous le museau |
+| `u` / `U` | `TANTQUE` / `REFAIS` | boucle, tant que la case sous le museau n'est pas de l'herbe |
+| `h` / `H` | `AVALE` / `CRACHE` | avaler la case dans la panse (un burger est mangé) / la recracher |
+
+`EhuMMMHU` couvre le pré de bouses (*Le Tapis de Bouses*). Le Meuh se code avec les mêmes entiers que le
+meuglement : les deux sortes de vaches s'affrontent sur le même pré.
+
+Tous les sons (meuglements, *prrt*, *miam*, *mooow* des sauts) sont synthétisés en Aeb Audio.
 
 ## Code
 

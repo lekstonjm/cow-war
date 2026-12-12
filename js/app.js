@@ -16,13 +16,27 @@ Ho    m     eu Heeeu         ; Heeeu = 11 tirs avant de recommencer
 Hoo   m     eeuuuuuuu? Heu   ; Heu = un nombre au hasard (0 à 26)...
       Mmm   e Heu            ; ...fois 10 : jusqu'à 260 cases
       Mm    Hooo Heu         ; compté après ma fin : je ne me vise pas
-      m     Prout wHeu       ; Prout ! une bouse là-bas
+      m     Prout aHeu       ; Prout ! une bouse là-bas
       MMMm  Hoo Heeeu        ; on recommence 11 fois...
       mmmm  Ho               ; ...puis tout depuis le début
 Hooo
 `;
 
+  const DEFAULT_MEUH = `; MA PREMIÈRE VACHE EN MEUH — huit lettres, pas une de plus.
+; m M : le museau recule / avance       e E : la case sous le museau −1 / +1
+; u U : boucle tant que ce n'est pas de l'herbe
+; h H : avaler la case / la recracher   ; : un commentaire
+E          ; une bouse sous mon museau
+h          ; je l'avale
+u          ; tant que ce n'est pas de l'herbe…
+  MMMMM    ;   museau 5 cases plus loin
+  H        ;   je recrache la bouse
+U          ; …je recommence
+`;
+  const CODE_KEY = { moo: 'cw-code-v5', meuh: 'cw-meuh-v1' };
+
   const state = {
+    lang: 'moo',
     contenders: [],
     machine: null,
     field: null,
@@ -101,7 +115,7 @@ Hooo
     let name = p.name || 'Vache';
     const names = state.contenders.map(c => c.name);
     if (names.includes(name)) { let k = 2; while (names.includes(name + ' ' + k)) k++; name = name + ' ' + k; }
-    state.contenders.push({ uid: ++state.uid, name, color: pickColor(p.color), cells: p.cells.slice(), start: p.start || 0, origin: origin || 'autre', source: p.source || null });
+    state.contenders.push({ uid: ++state.uid, name, color: pickColor(p.color), cells: p.cells.slice(), start: p.start || 0, origin: origin || 'autre', source: p.source || null, lang: p.lang || 'moo' });
     install();
     saveContenders();
     return true;
@@ -114,7 +128,7 @@ Hooo
   }
 
   function saveContenders() {
-    try { localStorage.setItem('cw-contenders-v4', JSON.stringify(state.contenders)); } catch (e) { /* tant pis */ }
+    try { localStorage.setItem('cw-contenders-v5', JSON.stringify(state.contenders)); } catch (e) { /* tant pis */ }
   }
 
   // ======================================================================
@@ -198,8 +212,8 @@ Hooo
       const cow = p.cows[p.next] || p.cows[0];
       if (cow) {
         const d = CW.asm.describeCell(m.core, cow.pc);
-        li.querySelector('.now').innerHTML = `<span title="case ${cow.pc}">▸ ${cow.pc}</span> <i>${esc(d.moo)}</i> <span style="opacity:.6">(${esc(d.clair)})</span>`;
-        li.querySelector('.regs').textContent = '🏠' + cow.home + '  ' + cow.regs.map((r, k) => 'H' + 'e'.repeat(k + 1) + 'u=' + r).join('  ');
+        li.querySelector('.now').innerHTML = `<span title="case ${cow.pc}">▸ ${cow.pc}</span> <i>${esc(d.meuh || d.moo)}</i> <span style="opacity:.6">(${esc(d.clair)})</span>`;
+        li.querySelector('.regs').textContent = '🏠' + cow.home + (cow.sniffs ? '  👃' + cow.muzzle : '') + '  ' + cow.regs.map((r, k) => 'H' + 'e'.repeat(k + 1) + 'u=' + r).join('  ');
       } else {
         li.querySelector('.now').textContent = '💩 embourbée';
         li.querySelector('.regs').textContent = '';
@@ -228,6 +242,7 @@ Hooo
     const duration = animate ? Math.min(650, (1000 / sps) * nPlayers * 0.92) : 0;
     const def = ev.op >= 0 ? CW.OPS[ev.op] : null;
     let word = def && ev.op !== CW.OP.HERBE ? (animate && ev.cells && state.field.cell >= 24 ? CW.asm.disassemble(ev.cells, { wrap: true })[0].moo : def.moo) : null;
+    if (def && def.meuh) word = def.meuh;
     if (ev.died) word = 'Meuuuh… 💩';
     if (animate) state.field.onEvent(ev, duration, word);
     else {
@@ -287,15 +302,19 @@ Hooo
 
   /** Le code d'une vache, sous forme de source : le sien si on l'a, sinon retraduit depuis les entiers. */
   function sourceOf(c) {
-    if (c.source) return c.source;
+    if (c.source) return { src: c.source, lang: c.lang || 'moo' };
+    const meuh = CW.asm.toMeuh(c.cells);
+    if (meuh) return { src: `; ${c.name.toUpperCase()} — retraduit depuis le ruban (sans commentaires)\n${meuh}\n`, lang: 'meuh' };
     const lines = CW.asm.disassemble(c.cells).map(l => '      ' + l.moo);
-    return `; ${c.name.toUpperCase()} — retraduit depuis le ruban (sans étiquettes ni commentaires)\n` + lines.join('\n') + '\n';
+    return { src: `; ${c.name.toUpperCase()} — retraduit depuis le ruban (sans étiquettes ni commentaires)\n` + lines.join('\n') + '\n', lang: 'moo' };
   }
 
   /** Charge le code d'une vache dans l'étable, comme base de travail (on peut annuler). */
   function takeAsBase(c) {
-    const before = { code: code.value, name: $('#progName').value, color: $('#progColor').value };
-    code.value = sourceOf(c);
+    const before = { code: code.value, name: $('#progName').value, color: $('#progColor').value, lang: state.lang };
+    const so = sourceOf(c);
+    setLang(so.lang);
+    code.value = so.src;
     $('#progName').value = (c.origin === 'etable' ? c.name : (c.name + ' bis')).slice(0, 24);
     refreshEditor();
     showTab('etable');
@@ -304,6 +323,7 @@ Hooo
     toast(`Le code de ${c.name} est dans l'étable : à toi de le modifier !`, {
       label: '↶ Annuler',
       fn: () => {
+        setLang(before.lang);
         code.value = before.code; $('#progName').value = before.name; $('#progColor').value = before.color;
         refreshEditor();
         toast('Ton ancien code est revenu.');
@@ -364,7 +384,7 @@ Hooo
     el.innerHTML = `<div><b>Case ${a}</b> · valeur <code>${v}</code></div>
       ${o >= 0 && m.players[o] ? `<div>Écrite par <b style="color:${m.players[o].color}">${esc(m.players[o].name)}</b></div>` : ''}
       ${what ? `<div>${what}</div>` : ''}
-      <div class="moo">${esc(d.moo)}</div>
+      <div class="moo">${esc(d.meuh ? d.meuh + '  (Meuh)' : d.moo)}</div>
       <div class="cl">${esc(d.clair)}</div>
       ${cows.length ? `<div>🐄 Ici : ${cows.join(', ')}</div>` : ''}`;
   }
@@ -378,7 +398,7 @@ Hooo
 
   function refreshEditor() {
     const src = code.value;
-    const res = CW.asm.assemble(src);
+    const res = CW.asm.build(src, state.lang);
     lastAsm = res;
     const errLines = new Set(res.errors.map(e => e.line));
     const nLines = src.split('\n').length;
@@ -394,13 +414,15 @@ Hooo
     }
     // listing
     const dis = CW.asm.disassemble(res.cells);
-    $('#listing').innerHTML = res.cells.length ? `<table><tr><th>Case</th><th>Entiers</th><th>Meuglement</th><th>En clair</th></tr>
+    const meuh = state.lang === 'meuh';
+    $('#listing').innerHTML = res.cells.length ? `<table><tr><th>Case</th><th>Entiers</th><th>${meuh ? 'Meuh' : 'Meuglement'}</th><th>En clair</th></tr>
       ${dis.map(l => `<tr class="${l.addr === res.start ? 'start' : ''}"><td>${l.addr}${l.addr === res.start ? ' ▸' : ''}</td>
-        <td class="ints">${l.cells.join(' ')}</td><td class="moo">${esc(l.moo)}</td><td class="cl">${esc(l.clair)}</td></tr>`).join('')}</table>`
+        <td class="ints">${l.cells.join(' ')}</td><td class="moo">${esc(meuh && l.meuh ? l.meuh : l.moo)}</td><td class="cl">${esc(l.clair)}</td></tr>`).join('')}</table>`
       : '<p class="hint">Rien pour l\'instant.</p>';
     CW.drawCowIcon($('#editorCow'), $('#progColor').value);
     try {
-      localStorage.setItem('cw-code-v4', src);
+      localStorage.setItem(CODE_KEY[state.lang], src);
+      localStorage.setItem('cw-lang', state.lang);
       localStorage.setItem('cw-name', $('#progName').value);
       localStorage.setItem('cw-color', $('#progColor').value);
     } catch (e) { /* ignore */ }
@@ -429,14 +451,12 @@ Hooo
 
   function buildPalette() {
     const pal = $('#palette');
-    const items = CW.OPS.map(o => ({ t: o.moo, title: o.name + ' — ' + o.desc, op: o.code }));
-    items.push({ t: 'Foin', title: 'DATA — pose des nombres bruts sur le ruban' });
-    ['Heu', 'Heeu', 'Heeeu', 'Heeeeu'].forEach((r, i) => items.push({ t: r, title: 'Estomac ' + (i + 1) + ' : ' + CW.REG_NAMES[i] }));
-    items.push({ t: 'w', title: 'Adresse en avant : wHeu = la case à Heu cases après la maison', raw: true });
-    items.push({ t: 'W', title: 'Adresse en arrière : Wee = la case 20 cases avant la maison', raw: true });
-    items.push({ t: '?', title: 'Hasard : eee? = un nombre au hasard entre 0 et 29 ; ? tout seul = n\'importe où sur le ruban', raw: true });
-    items.push({ t: 'h', title: 'Silence : sépare deux mots collés (eehuuu = 20 puis 3)', raw: true });
-    items.push({ t: 'Ho', title: 'Étiquette : Ho, Hoo, Hooo… en début de ligne', raw: true });
+    pal.innerHTML = '';
+    let items;
+    if (state.lang === 'meuh') {
+      items = CW.OPS.filter(o => o.meuh).map(o => ({ t: o.meuh, title: o.name + ' — ' + o.desc, op: o.code, raw: true }));
+      items.push({ t: ';', title: 'Commentaire : tout ce qui suit est ignoré', raw: true });
+    } else items = buildMooItems();
     items.forEach(it => {
       const b = document.createElement('button');
       b.textContent = it.t; b.title = it.title;
@@ -447,6 +467,31 @@ Hooo
       pal.appendChild(b);
     });
   }
+
+  function buildMooItems() {
+    const items = CW.OPS.filter(o => !o.meuh).map(o => ({ t: o.moo, title: o.name + ' — ' + o.desc, op: o.code }));
+    items.push({ t: 'Foin', title: 'DATA — pose des nombres bruts sur le ruban' });
+    ['Heu', 'Heeu', 'Heeeu', 'Heeeeu'].forEach((r, i) => items.push({ t: r, title: 'Estomac ' + (i + 1) + ' : ' + CW.REG_NAMES[i] }));
+    items.push({ t: 'a', title: 'Adresse en avant (« à ») : aHeu = la case à Heu cases après la maison', raw: true });
+    items.push({ t: 'A', title: 'Adresse en arrière : Aee = la case 20 cases avant la maison', raw: true });
+    items.push({ t: '?', title: 'Hasard : eee? = un nombre au hasard entre 0 et 29 ; ? tout seul = n\'importe où sur le ruban', raw: true });
+    items.push({ t: 'h', title: 'Silence : sépare deux mots collés (eehuuu = 20 puis 3)', raw: true });
+    items.push({ t: 'Ho', title: 'Étiquette : Ho, Hoo, Hooo… en début de ligne', raw: true });
+    return items;
+  }
+
+  /** Change la langue de l'étable : chaque langue garde son propre code. */
+  function setLang(lang) {
+    if (lang === state.lang) return;
+    try { localStorage.setItem(CODE_KEY[state.lang], code.value); } catch (e) { /* tant pis */ }
+    state.lang = lang;
+    $('#lang').value = lang;
+    code.value = localStorage.getItem(CODE_KEY[lang]) || (lang === 'meuh' ? DEFAULT_MEUH : DEFAULT_CODE);
+    document.body.classList.toggle('lang-meuh', lang === 'meuh');
+    buildPalette();
+    refreshEditor();
+  }
+  $('#lang').addEventListener('change', e => setLang(e.target.value));
 
   $('#toMoo').addEventListener('click', () => { code.value = CW.asm.translate(code.value, 'moo'); refreshEditor(); });
   $('#toClair').addEventListener('click', () => { code.value = CW.asm.translate(code.value, 'clair'); refreshEditor(); });
@@ -463,7 +508,7 @@ Hooo
     // remplace la version précédente venue de l'étable
     const prev = state.contenders.find(c => c.origin === 'etable' && c.name === name);
     if (prev) state.contenders = state.contenders.filter(c => c !== prev);
-    if (addContender({ name, color: $('#progColor').value, cells: res.cells, start: res.start, source: code.value }, 'etable')) showTab('pre');
+    if (addContender({ name, color: $('#progColor').value, cells: res.cells, start: res.start, source: code.value, lang: state.lang }, 'etable')) showTab('pre');
   });
   $('#addFromEditor').addEventListener('click', () => $('#sendToField').click());
 
@@ -575,9 +620,10 @@ Hooo
       let p;
       if (/^CW\d+\|/.test(t)) p = CW.asm.unpack(t);
       else {
-        const res = CW.asm.assemble(t);
+        let res = CW.asm.assemble(t), lang = 'moo';
+        if (res.errors.length) { const r2 = CW.asm.assembleMeuh(t); if (!r2.errors.length) { res = r2; lang = 'meuh'; } }
         if (res.errors.length) throw new Error(res.errors.map(e => (e.line ? 'Ligne ' + e.line + ' : ' : '') + e.msg).join(' · '));
-        p = { name: 'Vache collée', cells: res.cells, start: res.start, source: t };
+        p = { name: 'Vache collée', cells: res.cells, start: res.start, source: t, lang };
       }
       $('#pasteDialog').close();
       addContender(p, 'colle');
@@ -590,8 +636,19 @@ Hooo
   function renderExamples() {
     const box = $('#examples');
     const sel = $('#exampleSelect');
-    CW.EXAMPLES.forEach(ex => {
-      const res = CW.asm.assemble(ex.source);
+    CW.EXAMPLES.forEach((ex, i) => {
+      const res = CW.asm.build(ex.source, ex.lang);
+      const meuh = ex.lang === 'meuh';
+      if (meuh && !(CW.EXAMPLES[i - 1] && CW.EXAMPLES[i - 1].lang === 'meuh')) {
+        const head = document.createElement('div');
+        head.className = 'board intro grimoire-part';
+        head.innerHTML = `<h2>🔤 Le pré des puristes <span class="badge">le Meuh</span></h2>
+          <p>Huit lettres et pas une de plus, à la façon du langage <i>brainfuck</i> : m M e E u U h H. La vache ne bouge
+          presque pas : c'est son <b>museau</b> qui se promène sur le ruban. Un hommage à la machine de Turing, et un vrai
+          casse-tête. Choisis « Meuh » comme langue dans l'étable pour écrire les tiens. Les vaches du Meuh affrontent
+          celles du meuglement sur le même pré.</p>`;
+        box.appendChild(head);
+      }
       const card = document.createElement('article');
       card.className = 'board example';
       card.innerHTML = `<div class="head"><canvas></canvas><div><h3>${esc(ex.name)}</h3>
@@ -613,31 +670,32 @@ Hooo
         if (!act) return;
         if (act === 'toggle') {
           clair = !clair;
-          card.querySelector('.src').textContent = clair ? CW.asm.translate(ex.source, 'clair') : ex.source;
-          e.target.textContent = clair ? '🐄 Voir en meuglements' : '🔤 Voir en clair';
+          const inClair = meuh ? CW.asm.disassemble(res.cells).map(l => l.meuh + '   ' + l.clair).join('\n') : CW.asm.translate(ex.source, 'clair');
+          card.querySelector('.src').textContent = clair ? inClair : ex.source;
+          e.target.textContent = clair ? (meuh ? '🐄 Voir en Meuh' : '🐄 Voir en meuglements') : '🔤 Voir en clair';
         } else if (act === 'listen') {
           CW.audio.unlock();
           CW.audio.sing(CW.asm.disassemble(res.cells).map(l => CW.decode(l.cells[0])).filter(Boolean).map(d => d.op), 0, 0.45);
         } else if (act === 'edit') {
-          takeAsBase({ name: ex.name, color: ex.color, source: ex.source, cells: res.cells, origin: 'exemple' });
+          takeAsBase({ name: ex.name, color: ex.color, source: ex.source, lang: ex.lang, cells: res.cells, origin: 'exemple' });
         } else if (act === 'field') {
-          if (addContender({ name: ex.name, color: ex.color, cells: res.cells, start: res.start, source: ex.source }, 'exemple')) showTab('pre');
+          if (addContender({ name: ex.name, color: ex.color, cells: res.cells, start: res.start, source: ex.source, lang: ex.lang }, 'exemple')) showTab('pre');
         }
       });
       const opt = document.createElement('option');
-      opt.value = ex.id; opt.textContent = ex.name;
+      opt.value = ex.id; opt.textContent = ex.name + (meuh ? ' (Meuh)' : '');
       sel.appendChild(opt);
     });
   }
   $('#takeExample').addEventListener('click', () => {
     const ex = CW.EXAMPLES.find(e => e.id === $('#exampleSelect').value);
-    if (ex) takeAsBase({ name: ex.name, color: ex.color, source: ex.source, cells: CW.asm.assemble(ex.source).cells, origin: 'exemple' });
+    if (ex) takeAsBase({ name: ex.name, color: ex.color, source: ex.source, lang: ex.lang, cells: CW.asm.build(ex.source, ex.lang).cells, origin: 'exemple' });
   });
   $('#addExample').addEventListener('click', () => {
     const ex = CW.EXAMPLES.find(e => e.id === $('#exampleSelect').value);
     if (!ex) return;
-    const res = CW.asm.assemble(ex.source);
-    addContender({ name: ex.name, color: ex.color, cells: res.cells, start: res.start, source: ex.source }, 'exemple');
+    const res = CW.asm.build(ex.source, ex.lang);
+    addContender({ name: ex.name, color: ex.color, cells: res.cells, start: res.start, source: ex.source, lang: ex.lang }, 'exemple');
   });
 
   // ======================================================================
@@ -669,15 +727,16 @@ Hooo
     buildPalette();
 
     // Les programmes enregistrés avec une ancienne écriture des meuglements sont convertis.
-    //   clé v2 : écriture 1 (e = 100…) ; clé v3 : écriture 2 (Hu, O…) ; clé v4 : écriture actuelle.
-    const STORE = [['v4', 3], ['v3', 2], ['v2', 1]];
+    //   clé v2 : écriture 1 (e = 100…) ; v3 : écriture 2 (Hu, O…) ; v4 : écriture 3 (w, W) ; v5 : actuelle.
+    const STORE = [['v5', 4], ['v4', 3], ['v3', 2], ['v2', 1]];
     const storedCode = STORE.map(([k, d]) => ({ src: localStorage.getItem('cw-code-' + k), d })).find(x => x.src);
     let converted = false;
     code.value = DEFAULT_CODE;
     if (storedCode) {
-      code.value = storedCode.d === 3 ? storedCode.src : (CW.asm.fromLegacy(storedCode.src, storedCode.d) || storedCode.src);
-      converted = storedCode.d !== 3;
+      code.value = storedCode.d === 4 ? storedCode.src : (CW.asm.fromLegacy(storedCode.src, storedCode.d) || storedCode.src);
+      converted = storedCode.d !== 4;
     }
+    if (localStorage.getItem('cw-lang') === 'meuh') setLang('meuh');
     $('#progName').value = localStorage.getItem('cw-name') || 'Marguerite';
     $('#progColor').value = localStorage.getItem('cw-color') || '#d0342c';
     setSound(localStorage.getItem('cw-sound') !== '0');
@@ -689,10 +748,10 @@ Hooo
       state.contenders = saved.filter(c => Array.isArray(c.cells) && c.cells.length).slice(0, MAX_CONTENDERS);
       state.contenders.forEach(c => {
         c.uid = ++state.uid;
-        if (storedHerd.d === 3) return;
+        if (storedHerd.d === 4 || c.lang === 'meuh') return;
         // enregistrées avec une ancienne écriture : on convertit leur source, et les exemples prennent leur nouvelle version
         const ex = c.origin === 'exemple' && CW.EXAMPLES.find(e => e.name === c.name);
-        if (ex) { const r = CW.asm.assemble(ex.source); c.source = ex.source; c.cells = r.cells; c.start = r.start; }
+        if (ex) { const r = CW.asm.build(ex.source, ex.lang); c.source = ex.source; c.lang = ex.lang; c.cells = r.cells; c.start = r.start; }
         else if (c.source) c.source = CW.asm.fromLegacy(c.source, storedHerd.d);
       });
       saveContenders();
@@ -706,7 +765,7 @@ Hooo
     install();
     refreshEditor();
     updateFull();
-    if (converted) toast('Le meuglement a changé (estomacs Heu…, étiquettes Ho…, e = 10, u = 1, h = silence) : ton programme de l\'étable a été converti.');
+    if (converted) toast('Le meuglement a changé (adresses a / A, estomacs Heu…, étiquettes Ho…, e = 10, u = 1, h = silence) : ton programme de l\'étable a été converti.');
     requestAnimationFrame(ts => { state.last = ts; frame(ts); });
   }
 

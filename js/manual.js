@@ -6,10 +6,15 @@
   function opRows() {
     const operands = ['', 'A', 'A B', 'A B C'];
     const casse = w => w.replace(/M/g, '<b>M</b>');
-    return CW.OPS.map(o => `<tr>
+    return CW.OPS.filter(o => !o.meuh).map(o => `<tr>
       <td class="moo">${/^[mM]+$/.test(o.moo) ? casse(o.moo) : o.moo}</td>
       <td><code>${o.name}${o.arity ? ' ' + operands[o.arity].split(' ').join(', ') : ''}</code></td>
       <td>${o.code}</td><td>${o.glyph || '·'}</td><td>${o.desc}</td></tr>`).join('');
+  }
+
+  function meuhRows() {
+    return CW.OPS.filter(o => o.meuh).map(o => `<tr><td class="moo">${o.meuh}</td><td><code>${o.name}</code></td>
+      <td>${o.code}</td><td>${o.glyph}</td><td>${o.desc}</td></tr>`).join('');
   }
 
   CW.renderManual = function (el) {
@@ -101,32 +106,32 @@ distance jusqu'à <span class="moo">Hooo</span>. En clair, on écrit <code>boucl
 </div>
 <div>
 <h3>Les adresses</h3>
-<p>Une valeur seule est une <b>valeur</b>. Pour désigner une <b>case</b>, on met <b>w</b> (en avant) ou <b>W</b>
+<p>Une valeur seule est une <b>valeur</b>. Pour désigner une <b>case</b>, on met <b>a</b> (en avant) ou <b>A</b>
 (en arrière) devant. Les cases sont toujours comptées <b>depuis la maison</b> de la vache.</p>
 <table>
 <tr><th>Meuglement</th><th>En clair</th><th>Signification</th></tr>
 <tr><td class="moo">eee</td><td><code>30</code></td><td>la valeur 30</td></tr>
-<tr><td class="moo">weee</td><td><code>[30]</code></td><td>la case 30 cases après la maison</td></tr>
-<tr><td class="moo">Weee</td><td><code>[-30]</code></td><td>la case 30 cases avant la maison</td></tr>
+<tr><td class="moo">aeee</td><td><code>[30]</code></td><td>la case 30 cases après la maison</td></tr>
+<tr><td class="moo">Aeee</td><td><code>[-30]</code></td><td>la case 30 cases avant la maison</td></tr>
 <tr><td class="moo">Heu</td><td><code>R1</code></td><td>la valeur rangée dans la panse</td></tr>
-<tr><td class="moo">wHeu</td><td><code>[R1]</code></td><td>la case à Heu cases après la maison</td></tr>
-<tr><td class="moo">WHeu</td><td><code>[-R1]</code></td><td>la case à Heu cases avant la maison</td></tr>
-<tr><td class="moo">weee?</td><td><code>[30?]</code></td><td>une case au hasard dans les 30 après la maison</td></tr>
-<tr><td class="moo">w?</td><td><code>[?]</code></td><td>une case au hasard n'importe où sur le ruban</td></tr>
-<tr><td class="moo">wHooo</td><td><code>[fin]</code></td><td>la case de l'étiquette Hooo</td></tr>
+<tr><td class="moo">aHeu</td><td><code>[R1]</code></td><td>la case à Heu cases après la maison</td></tr>
+<tr><td class="moo">AHeu</td><td><code>[-R1]</code></td><td>la case à Heu cases avant la maison</td></tr>
+<tr><td class="moo">aeee?</td><td><code>[30?]</code></td><td>une case au hasard dans les 30 après la maison</td></tr>
+<tr><td class="moo">a?</td><td><code>[?]</code></td><td>une case au hasard n'importe où sur le ruban</td></tr>
+<tr><td class="moo">aHooo</td><td><code>[fin]</code></td><td>la case de l'étiquette Hooo</td></tr>
 </table>
 <p>Quand une action a besoin d'une case (un saut, une copie, une destination) et qu'on lui donne une simple valeur,
-c'est la case à cette distance de la maison : <span class="moo">mmmm Hoo</span> et <span class="moo">mmmm wHoo</span> font la
+c'est la case à cette distance de la maison : <span class="moo">mmmm Hoo</span> et <span class="moo">mmmm aHoo</span> font la
 même chose. Tout ce qui suit un <code>;</code> est un commentaire.</p>
 
 <h3>Coller les meuglements</h3>
 <p>Les espaces sont facultatives tant qu'il n'y a pas d'ambiguïté : une étiquette commence par <b>Ho</b>, un estomac par
-<b>He</b> et finit au premier u, une adresse par <b>w</b> ou <b>W</b>. Ces deux lignes sont identiques :</p>
-<pre>Hoo  m Prout wHeu
-HoomProutwHeu</pre>
+<b>He</b> et finit au premier u, une adresse par <b>a</b> ou <b>A</b>. Ces deux lignes sont identiques :</p>
+<pre>Hoo  m Prout aHeu
+HoomProutaHeu</pre>
 <p>Entre deux nombres, il faut une séparation, sinon tout se mélange (<span class="moo">eeuuu</span> = 23). On met une
 espace… ou un <b>h</b>, le silence de la vache qui reprend son souffle : <span class="moo">eehuuu</span> = 20 puis 3.
-Un h se place n'importe où entre deux mots, et on peut en mettre autant qu'on veut : <span class="moo">mhhhProuthwHeu</span>.
+Un h se place n'importe où entre deux mots, et on peut en mettre autant qu'on veut : <span class="moo">mhhhProuthaHeu</span>.
 Un estomac s'arrête à son premier u : <span class="moo">Heeuuu</span> = Heeu puis 2.</p>
 </div>
 </div>
@@ -137,7 +142,7 @@ Ho    m     Hooo Heeu         ; Heeu ← la distance jusqu'à ma fin
 Hoo   m     eeeuuuuu? Heu     ; Heu  ← un nombre au hasard (0 à 34)
       Mmm   e Heu             ; Heu  ← Heu × 10 : jusqu'à 340
       Mm    Heeu Heu          ; Heu  ← Heu + Heeu : je vise après ma fin
-      m     Prout wHeu        ; une bouse dans la case visée !
+      m     Prout aHeu        ; une bouse dans la case visée !
       mmmm  Hoo               ; et on recommence
 Hooo
 </pre>
@@ -147,7 +152,7 @@ HomHoooHeeu
 Hoomeeeuuuuu?Heu
   MmmehHeu
   MmHeeuHeu
-  mProutwHeu
+  mProutaHeu
   mmmmHoo
 Hooo
 </pre>
@@ -164,11 +169,35 @@ fin:
 <p>Ce programme occupe 17 cases sur le ruban : <code>2003 17 1 2103 35 0 2007 10 0 2205 1 0 6003 1 0 11 3</code>. Regarde l'onglet
 <b>Étable</b> pour voir la traduction en entiers de tes propres programmes.</p>
 
+<h3>Le Meuh : le pré des puristes</h3>
+<p>Pour les amateurs de casse-tête, l'étable parle une deuxième langue : le <b>Meuh</b>, à la façon du célèbre langage
+<i>brainfuck</i>. Huit lettres seulement : celles de « meuh », en minuscule et en majuscule. Pas de nombres, pas
+d'étiquettes, pas d'adresses. Choisis « Meuh » comme langue dans l'étable.</p>
+<p>La nouveauté, c'est le <b>museau</b> : en plus de sa tête qui lit le programme, chaque vache flaire une case du ruban
+avec son museau (une truffe rose sur le pré). Au départ, le museau est posé juste après le programme. Toutes les
+lettres du Meuh agissent sur cette case.</p>
+<table><tr><th>Meuh</th><th>En clair</th><th>Code</th><th>Sur le pré</th><th>Effet</th></tr>${meuhRows()}</table>
+<p>Comme tout est nombre, ajouter 1 change une instruction en une autre : l'herbe (0) devient une bouse (1), une bouse
+devient un burger (2)… Le museau peut donc réécrire le programme des voisines, ou le sien ! Les espaces et les retours à la
+ligne ne comptent pas, et tout ce qui suit un <code>;</code> est un commentaire. Le Meuh et le meuglement se codent avec les
+mêmes entiers : une vache du Meuh affronte une vache du meuglement sur le même pré, et en meuglement, on peut aussi écrire
+ces huit instructions en clair (<code>AVANCE</code>, <code>PLUS</code>…).</p>
+<pre>
+E          ; herbe + 1 : une bouse sous mon museau
+h          ; je l'avale : ma panse contient une bouse
+u          ; tant que la case sous le museau n'est pas de l'herbe…
+  MMM      ;   le museau avance de 3 cases
+  H        ;   je recrache la bouse
+U          ; …je recommence
+</pre>
+<p>Ou, d'une traite : <span class="moo">EhuMMMHU</span>. Huit lettres pour couvrir le pré de bouses : c'est
+<b>Le Tapis de Bouses</b>, dans le grimoire.</p>
+
 <h3>Le codage des entiers (pour les curieux)</h3>
 <p>La case d'action d'une instruction vaut <code>op + 100 × modeA + 1000 × modeB + 10000 × modeC</code>. Les modes :
-0 = valeur, 1 = valeur au hasard, 2 = estomac, 3 = hasard d'un estomac, 4 = <b>w</b>n, 5 = <b>W</b>n, 6 = <b>w</b>Heu,
-7 = <b>W</b>Heu, 8 = <b>w</b>n?, 9 = <b>W</b>n?. Les cases suivantes contiennent les opérandes bruts. Par exemple
-<span class="moo">m Prout wHeu</span> s'écrit <code>3 + 1000 × 6 = 6003</code>, puis <code>1</code> (Prout), puis
+0 = valeur, 1 = valeur au hasard, 2 = estomac, 3 = hasard d'un estomac, 4 = <b>a</b>n, 5 = <b>A</b>n, 6 = <b>a</b>Heu,
+7 = <b>A</b>Heu, 8 = <b>a</b>n?, 9 = <b>A</b>n?. Les cases suivantes contiennent les opérandes bruts. Par exemple
+<span class="moo">m Prout aHeu</span> s'écrit <code>3 + 1000 × 6 = 6003</code>, puis <code>1</code> (Prout), puis
 <code>0</code> (le premier estomac). Comme tout est nombre, une vache peut lire, calculer et réécrire du code — le sien
 ou celui des autres !</p>
 `;
