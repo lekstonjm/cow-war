@@ -29,7 +29,7 @@ qui exige `https` ou `localhost`.)
   Espace = lancer/pause, → = une instruction.
 - **L'Étable** : l'éditeur. Écris en meuglements ou en clair, traduis dans un sens ou dans l'autre,
   écoute ton programme, vois les entiers qui seront posés sur le ruban, affiche ton **QR code**.
-- **Le Grimoire** (mode facile) : six programmes expliqués — *Bouze Land*, *Jumping Jack Flash*,
+- **Le Grimoire**, en bas de l'étable (mode facile) : six programmes expliqués — *Bouze Land*, *Jumping Jack Flash*,
   *Burger is my Passion*, *Go Out of My Land*, *Transhumance*, *La Grande Famille*.
 - **Le Manuel** : toutes les règles et toutes les instructions.
 

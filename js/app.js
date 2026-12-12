@@ -99,7 +99,7 @@ Ooo
     $('#journal').innerHTML = '';
     hideOverlay();
     if (!state.contenders.length) {
-      showOverlay(`<div class="card"><h3>Le pré est vide</h3><p>Ajoute une vache : un exemple du grimoire,<br>ton programme de l'étable, ou le QR code d'un ami.</p></div>`);
+      showOverlay(`<div class="card"><h3>Le pré est vide</h3><p>Ajoute une vache : ton programme de l'étable,<br>un exemple du grimoire, ou le QR code d'un ami.</p></div>`);
     } else {
       log(`🌾 Nouveau pré ! ${state.contenders.length > 1 ? state.contenders.length + ' vaches entrent dans l\'enclos.' : 'Une vache seule face aux burgers.'}`);
     }
@@ -268,6 +268,7 @@ Ooo
     refreshEditor();
     showTab('etable');
     code.scrollTop = 0;
+    window.scrollTo(0, 0);
     toast(`Le code de ${c.name} est dans l'étable : à toi de le modifier !`, {
       label: '↶ Annuler',
       fn: () => {
@@ -551,7 +552,7 @@ Ooo
   });
 
   // ======================================================================
-  // Le grimoire
+  // Le grimoire (en bas de l'étable)
   // ======================================================================
   function renderExamples() {
     const box = $('#examples');
@@ -568,7 +569,7 @@ Ooo
         <div class="row wrap">
           <button class="btn small" data-act="toggle">🔤 Voir en clair</button>
           <button class="btn small" data-act="listen">👂 Écouter</button>
-          <button class="btn small" data-act="edit">🛖 Charger dans l'étable</button>
+          <button class="btn small" data-act="edit">✏️ Reprendre</button>
           <button class="btn small primary" data-act="field">🌾 Lâcher au pré</button>
         </div>`;
       box.appendChild(card);

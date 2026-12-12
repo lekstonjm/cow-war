@@ -24,7 +24,7 @@ case et exécute les instructions qu'elle rencontre.</p>
 <div>
 <h3>Le déroulement d'une partie</h3>
 <ol>
-  <li>Chaque joueur écrit son programme dans l'étable (ou en choisit un dans le grimoire).</li>
+  <li>Chaque joueur écrit son programme dans l'étable (ou reprend un exemple du grimoire, en bas de l'étable).</li>
   <li>Les programmes sont <b>posés au hasard</b> sur le ruban, loin les uns des autres. Le fermier sème quelques burgers.</li>
   <li>Chacun son tour, la vache de chaque joueur exécute <b>une seule instruction</b>.</li>
   <li>Tant qu'il reste au moins deux joueurs en lice, on recommence.</li>

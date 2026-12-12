@@ -46,7 +46,7 @@ body {
   color: var(--red); text-shadow: 2px 2px 0 #fff, 4px 4px 0 rgba(90, 50, 20, 0.25);
 }
 .tagline { margin: 0; font-size: 0.9rem; color: var(--ink-soft); font-style: italic; }
-.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.tabs { display: flex; gap: 6px; flex-wrap: nowrap; margin-left: auto; }
 .tab {
   font: inherit; font-weight: 700; cursor: pointer;
   border: 2px solid var(--wood); border-bottom: none;
@@ -193,9 +193,12 @@ input[type=color] { width: 44px; height: 34px; border: 2px solid var(--wood-ligh
 .listing td.cl { font-family: var(--mono); }
 .listing tr.start td { background: #fff1bf; }
 
-/* ---------------------------------------------------------------- le grimoire */
+/* ---------------------------------------------------------------- le grimoire (dans l'étable) */
+.grimoire { scroll-margin-top: 8px; }
 .intro { margin-top: 18px; }
+.to-grimoire { margin-left: auto; text-decoration: none; }
 .examples { display: grid; grid-template-columns: repeat(auto-fill, minmax(430px, 1fr)); gap: 14px; margin-top: 14px; }
+.example { min-width: 0; }
 .example .head { display: flex; gap: 10px; align-items: center; }
 .example .head canvas { width: 60px; height: 48px; }
 .example h3 { margin: 0; font-family: var(--serif); }
@@ -236,7 +239,8 @@ input[type=color] { width: 44px; height: 34px; border: 2px solid var(--wood-ligh
   .lower, .editor-layout { grid-template-columns: 1fr; }
   .field-wrap, .controls { max-width: none; }
   .status { margin-left: 0; }
-  .tabs { margin-left: 0; }
+  .tabs { margin-left: 0; width: 100%; }
+  .tab { flex: 1 1 0; white-space: nowrap; text-align: center; }
   .brand h1 { font-size: 1.7rem; }
   .tagline { display: none; }
   .top { padding: 8px 10px 0; gap: 8px; }
@@ -244,7 +248,7 @@ input[type=color] { width: 44px; height: 34px; border: 2px solid var(--wood-ligh
   .sound { position: absolute; top: 10px; right: 10px; width: 38px; height: 38px; font-size: 1.1rem; }
   main { padding: 0 8px 24px; }
   .manual .cols { grid-template-columns: 1fr; }
-  .examples { grid-template-columns: 1fr; }
+  .examples { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---------------------------------------------------------------- bandeau */

@@ -20,7 +20,6 @@
   <nav class="tabs" role="tablist">
     <button class="tab active" data-tab="pre">🌾 Le Pré</button>
     <button class="tab" data-tab="etable">🛖 L'Étable</button>
-    <button class="tab" data-tab="grimoire">📜 Le Grimoire</button>
     <button class="tab" data-tab="manuel">📖 Le Manuel</button>
   </nav>
   <button id="soundBtn" class="sound" title="Couper / remettre les meuglements">🔊</button>
@@ -82,6 +81,7 @@
           <label>Nom de la vache <input id="progName" maxlength="24" value="Marguerite"></label>
           <label>Couleur du collier <input id="progColor" type="color" value="#d0342c"></label>
           <canvas id="editorCow" class="mini-cow"></canvas>
+          <a href="#grimoire" class="btn small to-grimoire" id="toGrimoire">📜 Le grimoire</a>
         </div>
         <div class="palette" id="palette" aria-label="Insérer une instruction"></div>
         <div class="code-wrap">
@@ -103,15 +103,13 @@
         <div id="listing"></div>
       </div>
     </div>
-  </section>
-
-  <!-- ================================================================ LE GRIMOIRE -->
-  <section id="tab-grimoire" class="panel-tab">
-    <div class="board intro">
-      <h2>Le grimoire du fermier <span class="badge">mode facile</span></h2>
-      <p>Quelques programmes tout prêts, expliqués, pour apprendre à meugler juste. Charge-les dans l'étable pour les modifier, ou lâche-les directement dans le pré pour voir qui gagne.</p>
-    </div>
-    <div id="examples" class="examples"></div>
+    <section id="grimoire" class="grimoire">
+      <div class="board intro">
+        <h2>📜 Le grimoire du fermier <span class="badge">mode facile</span></h2>
+        <p>Quelques programmes tout prêts, expliqués, pour apprendre à meugler juste. Reprends-les dans l'éditeur ci-dessus pour les modifier, ou lâche-les directement dans le pré pour voir qui gagne.</p>
+      </div>
+      <div id="examples" class="examples"></div>
+    </section>
   </section>
 
   <!-- ================================================================ LE MANUEL -->
