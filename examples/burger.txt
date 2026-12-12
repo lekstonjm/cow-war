@@ -1,14 +1,14 @@
-debut:   MOV     fin, R2         ; Huu = je renifle à partir de ma fin
-         MOV     34, R3          ; Huuu = 34...
-         MUL     10, R3          ; ...fois 10 : je regarde 340 cases au plus
-renifle: ADD     1, R2
-         SIEGAL  [R2], BURGER    ; un burger ici ?
+debut:   MOV     1, R4
+         ADD     1, R4           ; Heeeeu = 2, la valeur d'un burger (sans écrire de 2 dans mon code)
+tour:    MOV     40, R1
+         MUL     10, R1          ; Heu = 400 : je fais tout le tour du pré, à reculons
+renifle: SIEGAL  [R1], R4        ; un burger ici ?
          SAUT    trouve          ; oui !
-         DECSAUT renifle, R3     ; non : case suivante
-         SAUT    debut           ; rien en vue : on recommence
-trouve:  MOV     R2, R3
-         ADD     1, R3           ; Huuu = la case juste après le burger
-         COPIE   retour, [R3], 2 ; on y pose « retour à la maison »
-         SAUT    [R2]            ; et on fonce manger le burger !
-retour:  SAUT    debut           ; (modèle à recopier, jamais exécuté ici)
+reprise: DECSAUT renifle, R1     ; non : case précédente
+         SAUT    tour            ; tour fini : on recommence
+trouve:  MOV     R1, R2
+         ADD     1, R2           ; Heeu = la case juste après le burger
+         COPIE   retour, [R2], R4   ; on y pose « reprends la recherche »
+         SAUT    [R1]            ; et on fonce manger le burger !
+retour:  SAUT    reprise         ; (modèle à recopier, jamais exécuté ici)
 fin:

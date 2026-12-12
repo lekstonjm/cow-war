@@ -5,14 +5,17 @@ sur un **ruban d'herbe circulaire**, chacun conduit par une **vache** qui est sa
 Les vaches broutent le ruban, sautent, lisent, écrivent, calculent, recopient des morceaux de ruban…
 et lancent des **bouses** pour embourber les vaches adverses. Le langage machine s'écrit en **meuglements**.
 
+> 🐄 En hommage à **Alan Turing**, dont la machine à ruban fait brouter nos vaches, et à tous les développeurs
+> de logiciels qui sont chers à mon cœur.
+
 ```
-O    m     Ooo Huu           ; Huu = la distance jusqu'à ma fin
-Oo   m     eeeuuuuu? Hu      ; Hu  = un nombre au hasard (0 à 34)
-     Mmm   e Hu                ; Hu  = Hu × 10
-     Mm    Huu Hu            ; Hu  = Hu + Huu : je vise après ma fin
-     m     Prout wHu         ; Prout ! une bouse là-bas
-     mmmm  Oo                ; et on recommence
-Ooo
+Ho    m     Hooo Heeu         ; Heeu = la distance jusqu'à ma fin
+Hoo   m     eeeuuuuu? Heu     ; Heu  = un nombre au hasard (0 à 34)
+      Mmm   e Heu             ; Heu  = Heu × 10
+      Mm    Heeu Heu          ; Heu  = Heu + Heeu : je vise après ma fin
+      m     Prout wHeu        ; Prout ! une bouse là-bas
+      mmmm  Hoo               ; et on recommence
+Hooo
 ```
 
 ## Jouer
@@ -28,6 +31,7 @@ qui exige `https` ou `localhost`.)
 
 - **Le Pré** : l'enclos. Ajoute des vaches, lâche-les, règle la vitesse, survole une case avec la loupe.
   Espace = lancer/pause, → = une instruction.
+  Téléphone tourné en paysage (ou bouton « ⛶ Plein pré ») : il ne reste que le pré, le menu ☰ lance et met en pause.
 - **L'Étable** : l'éditeur. Écris en meuglements ou en clair, traduis dans un sens ou dans l'autre,
   écoute ton programme, vois les entiers qui seront posés sur le ruban, affiche ton **QR code**.
 - **Le Grimoire**, en bas de l'étable (mode facile) : six programmes expliqués — *Bouze Land*, *Jumping Jack Flash*,
@@ -48,7 +52,7 @@ qui exige `https` ou `localhost`.)
 - Une instruction = une case d'action `op + 100·modeA + 1000·modeB + 10000·modeC`, suivie de ses opérandes.
 - Chaque vache a une **maison** (au départ le début de son programme) : toutes ses adresses sont comptées depuis
   sa maison. `MM` l'installe ailleurs.
-- Quatre registres : les quatre estomacs (Panse `Hu`, Bonnet `Huu`, Feuillet `Huuu`, Caillette `Huuuu`).
+- Quatre registres : les quatre estomacs (Panse `Heu`, Bonnet `Heeu`, Feuillet `Heeeu`, Caillette `Heeeeu`).
 - Entier incompréhensible → la vache avance. **Bouse** (`Prout`, 1) → elle est éliminée. **Burger** (`Miam`, 2) → +1 point
   s'il a été semé par le fermier (ceux écrits par les vaches sont en plastique).
 
@@ -72,13 +76,13 @@ qui exige `https` ou `localhost`.)
 nombre négatif (`greuu` = −12) ; `Hmm` = 0 ; `?` derrière une valeur la tire au hasard (`eeeuuuuu?`),
 un `?` tout seul tire n'importe où sur le ruban (0 à 399). Pas de centaines : on multiplie, ou on écrit en chiffres.
 
-**Les étiquettes** : `O`, `Oo`, `Ooo`… en début de ligne ; ailleurs elles valent leur distance depuis le début du programme.
+**Les étiquettes** : `Ho`, `Hoo`, `Hooo`… en début de ligne ; ailleurs elles valent leur distance depuis le début du programme.
 
 **Les adresses** : `w` (en avant) ou `W` (en arrière) devant une valeur, une étiquette ou un estomac, comptées depuis
-la maison : `wHu`, `Wee`, `weee?`, `w?`, `wOoo`. En clair : `[R1]`, `[-20]`, `[30?]`, `[?]`, `[fin]`.
+la maison : `wHeu`, `Wee`, `weee?`, `w?`, `wHooo`. En clair : `[R1]`, `[-20]`, `[30?]`, `[?]`, `[fin]`.
 
-Tout peut se coller quand ce n'est pas ambigu : `Oo m Prout wHu` s'écrit aussi `OomProutwHu`.
-Le `h` est un silence qui sépare deux mots collés : `eehuuu` = 20 puis 3, `Huhuu` = Hu puis 2.
+Tout peut se coller quand ce n'est pas ambigu : `Hoo m Prout wHeu` s'écrit aussi `HoomProutwHeu`.
+Le `h` est un silence qui sépare deux mots collés : `eehuuu` = 20 puis 3. Un estomac s'arrête à son premier `u` : `Heeuuu` = `Heeu` puis 2.
 
 Tous les sons (meuglements, *prrt*, *miam*, *mooow* des sauts) sont synthétisés en Web Audio.
 

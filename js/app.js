@@ -12,14 +12,14 @@
   const PALETTE = ['#d0342c', '#2c6fbb', '#e0a106', '#3c8d40', '#7d3cb5', '#e06aa8', '#16a2a2', '#8e5a2b', '#222222', '#ff7f2a'];
   const DEFAULT_CODE = `; MA PREMIÈRE VACHE — elle lance des bouses par rafales.
 ; Modifie-moi, puis clique sur « Envoyer au pré » !
-O     m     eu Huuu          ; Huuu = 11 tirs avant de recommencer
-Oo    m     eeuuuuuuu? Hu    ; Hu = un nombre au hasard (0 à 26)...
-      Mmm   e Hu             ; ...fois 10 : jusqu'à 260 cases
-      Mm    Oooo Hu          ; compté après ma fin : je ne me vise pas
-      m     Prout wHu        ; Prout ! une bouse là-bas
-      MMMm  Oo Huuu          ; on recommence 11 fois...
-      mmmm  O                ; ...puis tout depuis le début
-Oooo
+Ho    m     eu Heeeu         ; Heeeu = 11 tirs avant de recommencer
+Hoo   m     eeuuuuuuu? Heu   ; Heu = un nombre au hasard (0 à 26)...
+      Mmm   e Heu            ; ...fois 10 : jusqu'à 260 cases
+      Mm    Hooo Heu         ; compté après ma fin : je ne me vise pas
+      m     Prout wHeu       ; Prout ! une bouse là-bas
+      MMMm  Hoo Heeeu        ; on recommence 11 fois...
+      mmmm  Ho               ; ...puis tout depuis le début
+Hooo
 `;
 
   const state = {
@@ -39,12 +39,43 @@ Oooo
   // Onglets
   // ======================================================================
   function showTab(name) {
+    state.tab = name;
+    updateFull();
     $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
     $$('.panel-tab').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
     if (name === 'pre') requestAnimationFrame(() => { state.field.resize(); state.field.syncCows(true); });
     if (name === 'etable') refreshEditor();
   }
   $$('.tab').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
+
+  // ---- plein pré : automatique en paysage sur téléphone, ou sur demande ----
+  const landscape = window.matchMedia('(orientation: landscape) and (max-height: 540px)');
+  const closeMenu = () => document.body.classList.toggle('menu-open', false);
+  function updateFull() {
+    const on = (state.tab || 'pre') === 'pre' && (landscape.matches || !!state.fullManual);
+    const was = document.body.classList.contains('fullfield');
+    document.body.classList.toggle('fullfield', on);
+    if (!on) closeMenu();
+    const fb = $('#fullBtn');
+    if (fb) fb.textContent = state.fullManual || document.fullscreenElement ? '✕ Quitter le plein pré' : '⛶ Plein pré';
+    if (was !== on && state.field) requestAnimationFrame(() => { state.field.resize(); state.field.syncCows(true); });
+  }
+  landscape.addEventListener('change', updateFull);
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) state.fullManual = false; updateFull(); });
+  $('#fullBtn').addEventListener('click', () => {
+    if (state.fullManual || document.fullscreenElement) {
+      state.fullManual = false;
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    } else {
+      state.fullManual = true;
+      const el = document.documentElement;
+      if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+    }
+    closeMenu();
+    updateFull();
+  });
+  $('#menuBtn').addEventListener('click', () => document.body.classList.toggle('menu-open'));
+  $('#field').addEventListener('click', closeMenu);
 
   // son
   const soundBtn = $('#soundBtn');
@@ -83,7 +114,7 @@ Oooo
   }
 
   function saveContenders() {
-    try { localStorage.setItem('cw-contenders-v3', JSON.stringify(state.contenders)); } catch (e) { /* tant pis */ }
+    try { localStorage.setItem('cw-contenders-v4', JSON.stringify(state.contenders)); } catch (e) { /* tant pis */ }
   }
 
   // ======================================================================
@@ -168,7 +199,7 @@ Oooo
       if (cow) {
         const d = CW.asm.describeCell(m.core, cow.pc);
         li.querySelector('.now').innerHTML = `<span title="case ${cow.pc}">▸ ${cow.pc}</span> <i>${esc(d.moo)}</i> <span style="opacity:.6">(${esc(d.clair)})</span>`;
-        li.querySelector('.regs').textContent = '🏠' + cow.home + '  ' + cow.regs.map((r, k) => 'H' + 'u'.repeat(k + 1) + '=' + r).join('  ');
+        li.querySelector('.regs').textContent = '🏠' + cow.home + '  ' + cow.regs.map((r, k) => 'H' + 'e'.repeat(k + 1) + 'u=' + r).join('  ');
       } else {
         li.querySelector('.now').textContent = '💩 embourbée';
         li.querySelector('.regs').textContent = '';
@@ -369,7 +400,7 @@ Oooo
       : '<p class="hint">Rien pour l\'instant.</p>';
     CW.drawCowIcon($('#editorCow'), $('#progColor').value);
     try {
-      localStorage.setItem('cw-code-v3', src);
+      localStorage.setItem('cw-code-v4', src);
       localStorage.setItem('cw-name', $('#progName').value);
       localStorage.setItem('cw-color', $('#progColor').value);
     } catch (e) { /* ignore */ }
@@ -400,12 +431,12 @@ Oooo
     const pal = $('#palette');
     const items = CW.OPS.map(o => ({ t: o.moo, title: o.name + ' — ' + o.desc, op: o.code }));
     items.push({ t: 'Foin', title: 'DATA — pose des nombres bruts sur le ruban' });
-    ['Hu', 'Huu', 'Huuu', 'Huuuu'].forEach((r, i) => items.push({ t: r, title: 'Estomac ' + (i + 1) + ' : ' + CW.REG_NAMES[i] }));
-    items.push({ t: 'w', title: 'Adresse en avant : wHu = la case à Hu cases après la maison', raw: true });
+    ['Heu', 'Heeu', 'Heeeu', 'Heeeeu'].forEach((r, i) => items.push({ t: r, title: 'Estomac ' + (i + 1) + ' : ' + CW.REG_NAMES[i] }));
+    items.push({ t: 'w', title: 'Adresse en avant : wHeu = la case à Heu cases après la maison', raw: true });
     items.push({ t: 'W', title: 'Adresse en arrière : Wee = la case 20 cases avant la maison', raw: true });
     items.push({ t: '?', title: 'Hasard : eee? = un nombre au hasard entre 0 et 29 ; ? tout seul = n\'importe où sur le ruban', raw: true });
     items.push({ t: 'h', title: 'Silence : sépare deux mots collés (eehuuu = 20 puis 3)', raw: true });
-    items.push({ t: 'O', title: 'Étiquette : O, Oo, Ooo… en début de ligne', raw: true });
+    items.push({ t: 'Ho', title: 'Étiquette : Ho, Hoo, Hooo… en début de ligne', raw: true });
     items.forEach(it => {
       const b = document.createElement('button');
       b.textContent = it.t; b.title = it.title;
@@ -617,7 +648,7 @@ Oooo
     state.field.onHover = inspect;
     window.addEventListener('resize', () => { state.field.resize(); state.field.syncCows(true); });
 
-    $('#playBtn').addEventListener('click', () => setRunning(!state.running));
+    $('#playBtn').addEventListener('click', () => { setRunning(!state.running); if (state.running) closeMenu(); });
     $('#stepBtn').addEventListener('click', stepOnce);
     $('#resetBtn').addEventListener('click', () => install());
     const speed = $('#speed');
@@ -629,6 +660,7 @@ Oooo
       if (e.target.matches('input, textarea, select') || !$('#tab-pre').classList.contains('active')) return;
       if (e.code === 'Space') { e.preventDefault(); setRunning(!state.running); }
       if (e.key === 'n' || e.key === 'ArrowRight') stepOnce();
+      if (e.key === 'Escape' && state.fullManual) { state.fullManual = false; updateFull(); }
     });
 
     CW.drawCowIcon($('#brandCow'), '#d0342c');
@@ -636,30 +668,32 @@ Oooo
     renderExamples();
     buildPalette();
 
-    code.value = localStorage.getItem('cw-code-v3') || DEFAULT_CODE;
-    // Code écrit avant le changement des chiffres (e = 100, u = 10, h = 1) : on le convertit.
-    const oldCode = localStorage.getItem('cw-code-v3') ? null : localStorage.getItem('cw-code-v2');
+    // Les programmes enregistrés avec une ancienne écriture des meuglements sont convertis.
+    //   clé v2 : écriture 1 (e = 100…) ; clé v3 : écriture 2 (Hu, O…) ; clé v4 : écriture actuelle.
+    const STORE = [['v4', 3], ['v3', 2], ['v2', 1]];
+    const storedCode = STORE.map(([k, d]) => ({ src: localStorage.getItem('cw-code-' + k), d })).find(x => x.src);
     let converted = false;
-    if (oldCode) {
-      const conv = CW.asm.fromLegacy(oldCode);
-      code.value = conv || oldCode;
-      converted = true;
+    code.value = DEFAULT_CODE;
+    if (storedCode) {
+      code.value = storedCode.d === 3 ? storedCode.src : (CW.asm.fromLegacy(storedCode.src, storedCode.d) || storedCode.src);
+      converted = storedCode.d !== 3;
     }
     $('#progName').value = localStorage.getItem('cw-name') || 'Marguerite';
     $('#progColor').value = localStorage.getItem('cw-color') || '#d0342c';
     setSound(localStorage.getItem('cw-sound') !== '0');
 
     let saved = null;
-    try { saved = JSON.parse(localStorage.getItem('cw-contenders-v3') || localStorage.getItem('cw-contenders-v2') || 'null'); } catch (e) { saved = null; }
+    const storedHerd = STORE.map(([k, d]) => ({ json: localStorage.getItem('cw-contenders-' + k), d })).find(x => x.json);
+    try { saved = storedHerd ? JSON.parse(storedHerd.json) : null; } catch (e) { saved = null; }
     if (Array.isArray(saved) && saved.length) {
       state.contenders = saved.filter(c => Array.isArray(c.cells) && c.cells.length).slice(0, MAX_CONTENDERS);
       state.contenders.forEach(c => {
         c.uid = ++state.uid;
-        if (localStorage.getItem('cw-contenders-v3')) return;
-        // enregistrées avant le changement des chiffres : on convertit leur source, et les exemples prennent leur nouvelle version
+        if (storedHerd.d === 3) return;
+        // enregistrées avec une ancienne écriture : on convertit leur source, et les exemples prennent leur nouvelle version
         const ex = c.origin === 'exemple' && CW.EXAMPLES.find(e => e.name === c.name);
         if (ex) { const r = CW.asm.assemble(ex.source); c.source = ex.source; c.cells = r.cells; c.start = r.start; }
-        else if (c.source) c.source = CW.asm.fromLegacy(c.source);
+        else if (c.source) c.source = CW.asm.fromLegacy(c.source, storedHerd.d);
       });
       saveContenders();
     } else {
@@ -671,7 +705,8 @@ Oooo
     }
     install();
     refreshEditor();
-    if (converted) toast('Les chiffres meuglés ont changé (e = 10, u = 1, h = silence) : ton programme de l\'étable a été converti.');
+    updateFull();
+    if (converted) toast('Le meuglement a changé (estomacs Heu…, étiquettes Ho…, e = 10, u = 1, h = silence) : ton programme de l\'étable a été converti.');
     requestAnimationFrame(ts => { state.last = ts; frame(ts); });
   }
 

@@ -19,6 +19,8 @@
 dans la mémoire d'un ordinateur. Ici, la mémoire est un <b>ruban d'herbe circulaire</b> de 400 cases qui serpente dans
 l'enclos, et chaque programme est conduit par une <b>vache</b> : c'est sa tête de lecture. Elle broute le ruban case par
 case et exécute les instructions qu'elle rencontre.</p>
+<p class="dedication">🐄 En hommage à <b>Alan Turing</b>, dont la machine à ruban fait brouter nos vaches, et à tous les
+développeurs de logiciels qui sont chers à mon cœur.</p>
 
 <div class="cols">
 <div>
@@ -75,25 +77,26 @@ un <b>?</b> tout seul tire n'importe où sur le ruban.</p>
 <tr><td class="moo">Hmm</td><td>0 (l'herbe)</td><td class="moo">?</td><td>au hasard, de 0 à 399 (tout le ruban)</td></tr>
 <tr><td class="moo">Prout · Miam</td><td>1 (la bouse) · 2 (le burger)</td><td class="moo">h</td><td>un silence (voir « Coller »)</td></tr>
 </table>
-<p>Pas de centaines : pour viser loin, on multiplie (<span class="moo">m eeeuuuuu? Hu</span> puis <span class="moo">Mmm e Hu</span> :
+<p>Pas de centaines : pour viser loin, on multiplie (<span class="moo">m eeeuuuuu? Heu</span> puis <span class="moo">Mmm e Heu</span> :
 un multiple de 10 jusqu'à 340). Au-delà de 99, la vache affiche les nombres en chiffres (<code>2003</code>), et on peut aussi
 les écrire ainsi dans un meuglement.</p>
-<p>En clair : <code>35</code>, <code>35?</code>, <code>?</code>, <code>-12</code>, <code>BOUSE</code>. La lettre H ne sert qu'aux estomacs (<span class="moo">Hu</span>…) et au zéro (<span class="moo">Hmm</span>).</p>
+<p>En clair : <code>35</code>, <code>35?</code>, <code>?</code>, <code>-12</code>, <code>BOUSE</code>. Le <b>H majuscule</b> commence les estomacs (<span class="moo">Heu</span>…), les étiquettes (<span class="moo">Ho</span>…) et le zéro (<span class="moo">Hmm</span>) ;
+le h minuscule est un silence.</p>
 
 <h3>Les étiquettes</h3>
-<p>Des <b>O</b> suivis de <b>o</b> : <span class="moo">O</span>, <span class="moo">Oo</span>, <span class="moo">Ooo</span>…
+<p>Un <b>H</b> suivi de <b>o</b> : <span class="moo">Ho</span>, <span class="moo">Hoo</span>, <span class="moo">Hooo</span>…
 En début de ligne, une étiquette marque la ligne. Ailleurs, elle vaut sa <b>distance depuis le début du programme</b> :
-<span class="moo">mmmm Oo</span> saute à la ligne <span class="moo">Oo</span>, <span class="moo">m Ooo Huu</span> range dans Huu la
-distance jusqu'à <span class="moo">Ooo</span>. En clair, on écrit <code>boucle:</code> et <code>boucle</code>.</p>
+<span class="moo">mmmm Hoo</span> saute à la ligne <span class="moo">Hoo</span>, <span class="moo">m Hooo Heeu</span> range dans Heeu la
+distance jusqu'à <span class="moo">Hooo</span>. En clair, on écrit <code>boucle:</code> et <code>boucle</code>.</p>
 
 <h3>Les quatre estomacs</h3>
-<p>Une vache a quatre estomacs, qui lui servent de registres :</p>
+<p>Une vache a quatre estomacs, qui lui servent de registres. On les meugle <b>H</b>, des <b>e</b> puis un <b>u</b> :</p>
 <table>
 <tr><th>Meuglement</th><th>En clair</th><th>Nom</th></tr>
-<tr><td class="moo">Hu</td><td><code>R1</code></td><td>la Panse</td></tr>
-<tr><td class="moo">Huu</td><td><code>R2</code></td><td>le Bonnet</td></tr>
-<tr><td class="moo">Huuu</td><td><code>R3</code></td><td>le Feuillet</td></tr>
-<tr><td class="moo">Huuuu</td><td><code>R4</code></td><td>la Caillette</td></tr>
+<tr><td class="moo">Heu</td><td><code>R1</code></td><td>la Panse</td></tr>
+<tr><td class="moo">Heeu</td><td><code>R2</code></td><td>le Bonnet</td></tr>
+<tr><td class="moo">Heeeu</td><td><code>R3</code></td><td>le Feuillet</td></tr>
+<tr><td class="moo">Heeeeu</td><td><code>R4</code></td><td>la Caillette</td></tr>
 </table>
 </div>
 <div>
@@ -105,49 +108,48 @@ distance jusqu'à <span class="moo">Ooo</span>. En clair, on écrit <code>boucle
 <tr><td class="moo">eee</td><td><code>30</code></td><td>la valeur 30</td></tr>
 <tr><td class="moo">weee</td><td><code>[30]</code></td><td>la case 30 cases après la maison</td></tr>
 <tr><td class="moo">Weee</td><td><code>[-30]</code></td><td>la case 30 cases avant la maison</td></tr>
-<tr><td class="moo">Hu</td><td><code>R1</code></td><td>la valeur rangée dans la panse</td></tr>
-<tr><td class="moo">wHu</td><td><code>[R1]</code></td><td>la case à Hu cases après la maison</td></tr>
-<tr><td class="moo">WHu</td><td><code>[-R1]</code></td><td>la case à Hu cases avant la maison</td></tr>
+<tr><td class="moo">Heu</td><td><code>R1</code></td><td>la valeur rangée dans la panse</td></tr>
+<tr><td class="moo">wHeu</td><td><code>[R1]</code></td><td>la case à Heu cases après la maison</td></tr>
+<tr><td class="moo">WHeu</td><td><code>[-R1]</code></td><td>la case à Heu cases avant la maison</td></tr>
 <tr><td class="moo">weee?</td><td><code>[30?]</code></td><td>une case au hasard dans les 30 après la maison</td></tr>
 <tr><td class="moo">w?</td><td><code>[?]</code></td><td>une case au hasard n'importe où sur le ruban</td></tr>
-<tr><td class="moo">wOoo</td><td><code>[fin]</code></td><td>la case de l'étiquette Ooo</td></tr>
+<tr><td class="moo">wHooo</td><td><code>[fin]</code></td><td>la case de l'étiquette Hooo</td></tr>
 </table>
 <p>Quand une action a besoin d'une case (un saut, une copie, une destination) et qu'on lui donne une simple valeur,
-c'est la case à cette distance de la maison : <span class="moo">mmmm Oo</span> et <span class="moo">mmmm wOo</span> font la
+c'est la case à cette distance de la maison : <span class="moo">mmmm Hoo</span> et <span class="moo">mmmm wHoo</span> font la
 même chose. Tout ce qui suit un <code>;</code> est un commentaire.</p>
 
 <h3>Coller les meuglements</h3>
-<p>Les espaces sont facultatives tant qu'il n'y a pas d'ambiguïté : une étiquette commence par <b>O</b>, un estomac par
-<b>H</b> suivi de u, une adresse par <b>w</b> ou <b>W</b>. Ces deux lignes sont identiques :</p>
-<pre>Oo   m Prout wHu
-OomProutwHu</pre>
-<p>Entre deux nombres, ou entre un estomac et un nombre qui commence par u, il faut une séparation, sinon tout se
-mélange (<span class="moo">eeuuu</span> = 23, <span class="moo">Huuu</span> = le troisième estomac). On met une espace… ou un
-<b>h</b>, le silence de la vache qui reprend son souffle : <span class="moo">eehuuu</span> = 20 puis 3,
-<span class="moo">Huhuu</span> = Hu puis 2. Un h se place n'importe où entre deux mots, et on peut en mettre autant
-qu'on veut : <span class="moo">mhhhProuthwHu</span>.</p>
+<p>Les espaces sont facultatives tant qu'il n'y a pas d'ambiguïté : une étiquette commence par <b>Ho</b>, un estomac par
+<b>He</b> et finit au premier u, une adresse par <b>w</b> ou <b>W</b>. Ces deux lignes sont identiques :</p>
+<pre>Hoo  m Prout wHeu
+HoomProutwHeu</pre>
+<p>Entre deux nombres, il faut une séparation, sinon tout se mélange (<span class="moo">eeuuu</span> = 23). On met une
+espace… ou un <b>h</b>, le silence de la vache qui reprend son souffle : <span class="moo">eehuuu</span> = 20 puis 3.
+Un h se place n'importe où entre deux mots, et on peut en mettre autant qu'on veut : <span class="moo">mhhhProuthwHeu</span>.
+Un estomac s'arrête à son premier u : <span class="moo">Heeuuu</span> = Heeu puis 2.</p>
 </div>
 </div>
 
 <h3>Un premier programme : le lanceur de bouses</h3>
 <pre>
-O    m     Ooo Huu           ; Huu ← la distance jusqu'à ma fin
-Oo   m     eeeuuuuu? Hu      ; Hu  ← un nombre au hasard (0 à 34)
-     Mmm   e Hu              ; Hu  ← Hu × 10 : jusqu'à 340
-     Mm    Huu Hu            ; Hu  ← Hu + Huu : je vise après ma fin
-     m     Prout wHu         ; une bouse dans la case visée !
-     mmmm  Oo                ; et on recommence
-Ooo
+Ho    m     Hooo Heeu         ; Heeu ← la distance jusqu'à ma fin
+Hoo   m     eeeuuuuu? Heu     ; Heu  ← un nombre au hasard (0 à 34)
+      Mmm   e Heu             ; Heu  ← Heu × 10 : jusqu'à 340
+      Mm    Heeu Heu          ; Heu  ← Heu + Heeu : je vise après ma fin
+      m     Prout wHeu        ; une bouse dans la case visée !
+      mmmm  Hoo               ; et on recommence
+Hooo
 </pre>
 <p>La même chose, toute collée :</p>
 <pre>
-OmOooHuu
-Oomeeeuuuuu?Hu
-  MmmehHu
-  MmHuuHu
-  mProutwHu
-  mmmmOo
-Ooo
+HomHoooHeeu
+Hoomeeeuuuuu?Heu
+  MmmehHeu
+  MmHeeuHeu
+  mProutwHeu
+  mmmmHoo
+Hooo
 </pre>
 <p>Et en clair :</p>
 <pre>
@@ -164,9 +166,9 @@ fin:
 
 <h3>Le codage des entiers (pour les curieux)</h3>
 <p>La case d'action d'une instruction vaut <code>op + 100 × modeA + 1000 × modeB + 10000 × modeC</code>. Les modes :
-0 = valeur, 1 = valeur au hasard, 2 = estomac, 3 = hasard d'un estomac, 4 = <b>w</b>n, 5 = <b>W</b>n, 6 = <b>w</b>Hu,
-7 = <b>W</b>Hu, 8 = <b>w</b>n?, 9 = <b>W</b>n?. Les cases suivantes contiennent les opérandes bruts. Par exemple
-<span class="moo">m Prout wHu</span> s'écrit <code>3 + 1000 × 6 = 6003</code>, puis <code>1</code> (Prout), puis
+0 = valeur, 1 = valeur au hasard, 2 = estomac, 3 = hasard d'un estomac, 4 = <b>w</b>n, 5 = <b>W</b>n, 6 = <b>w</b>Heu,
+7 = <b>W</b>Heu, 8 = <b>w</b>n?, 9 = <b>W</b>n?. Les cases suivantes contiennent les opérandes bruts. Par exemple
+<span class="moo">m Prout wHeu</span> s'écrit <code>3 + 1000 × 6 = 6003</code>, puis <code>1</code> (Prout), puis
 <code>0</code> (le premier estomac). Comme tout est nombre, une vache peut lire, calculer et réécrire du code — le sien
 ou celui des autres !</p>
 `;

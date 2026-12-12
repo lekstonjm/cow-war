@@ -3,7 +3,7 @@
  *
  * Deux écritures possibles, ligne par ligne :
  *
- *  Meuglement :  Oo   m Prout wHu         (ou collé : Oom Proutw Hu → Oo mProutwHu)
+ *  Meuglement :  Hoo  m Prout wHeu        (ou collé : HoomProutwHeu)
  *  En clair   :  boucle: MOV BOUSE, [R1]
  *
  * ---- Le meuglement --------------------------------------------------------
@@ -19,15 +19,16 @@
  *  h est un silence : il sépare deux mots collés (eehuuu = 20 puis 3).
  *  Prout et Miam valent les instructions bouse (1) et burger (2).
  *
- *  Les ÉTIQUETTES sont des O suivis de o : O, Oo, Ooo… En début de ligne,
+ *  Les ÉTIQUETTES sont des H suivis de o : Ho, Hoo, Hooo… En début de ligne,
  *  elles marquent la ligne ; ailleurs, elles valent la distance depuis le début
  *  du programme.
  *
- *  Les ESTOMACS (registres) : Hu, Huu, Huuu, Huuuu.
+ *  Les ESTOMACS (registres) : Heu, Heeu, Heeeu, Heeeeu.
+ *  (H majuscule : le h minuscule est un silence.)
  *
  *  Les ADRESSES : w (en avant) ou W (en arrière) devant une valeur, une étiquette
  *  ou un estomac. Elles sont comptées depuis la MAISON de la vache :
- *     wHu = la case à Hu cases après la maison ;  Weee = 30 cases avant.
+ *     wHeu = la case à Heu cases après la maison ;  Weee = 30 cases avant.
  *
  *  Tout peut être collé tant que ce n'est pas ambigu ; sinon on met une espace.
  *
@@ -63,6 +64,7 @@
     SIINF: 17,
     VEAU: 18, SPL: 18,
   };
+  const LABEL_RE = () => (dialect === 3 ? /^Ho+/ : /^O(o*)/);
   const ACTIONS = {};
   OPS.forEach(o => { if (/^[mM]+$/.test(o.moo)) ACTIONS[o.moo] = o.code; });
 
@@ -73,8 +75,11 @@
   //   { kind: 'num'|'reg'|'label'|'const', value, addr: null|'+'|'-', rnd: bool }
   // ======================================================================
 
-  // Ancienne écriture (e = 100, u = 10, h = 1), seulement pour convertir un vieux code.
-  let legacy = false;
+  // Écriture en vigueur pendant l'analyse, pour convertir un vieux code :
+  //   1 : e = 100, u = 10, h = 1, estomacs Hu…, étiquettes O, Oo…
+  //   2 : e = 10, u = 1, h = silence, estomacs Hu…, étiquettes O, Oo…
+  //   3 : comme 2, mais estomacs Heu… et étiquettes Ho, Hoo… (actuelle)
+  let dialect = 3;
 
   /** 35 → « eeeuuuuu », −12 → « greuu ». Au-delà de 99, on écrit en chiffres (meugler 34 e serait illisible). */
   function mooNumber(v) {
@@ -85,7 +90,7 @@
   }
   /** « eeeuuuuu » → 35, « greuu » → −12. Les chiffres s'écrivent en minuscules. */
   function parseMooNumber(s) {
-    if (legacy) {
+    if (dialect === 1) {
       const ml = s.match(/^([Gg]r)?(e*)(u*)(h*)$/);
       if (!ml || !(ml[2] + ml[3] + ml[4])) return null;
       const vl = 100 * ml[2].length + 10 * ml[3].length + ml[4].length;
@@ -108,21 +113,33 @@
   function readMooOperand(s, i) {
     const start = i;
     const o = { kind: null, value: null, addr: null, rnd: false };
-    if (s[i] === 'w' || s[i] === 'W') { o.addr = s[i] === 'w' ? '+' : '-'; i++; while (s[i] === ' ' || s[i] === '\t' || (s[i] === 'h' && !legacy)) i++; }
+    if (s[i] === 'w' || s[i] === 'W') { o.addr = s[i] === 'w' ? '+' : '-'; i++; while (s[i] === ' ' || s[i] === '\t' || (s[i] === 'h' && dialect >= 2)) i++; }
     const rest = s.slice(i);
     let m;
-    if ((m = rest.match(/^O(o*)/))) { o.kind = 'label'; o.value = m[0]; }
-    else if ((m = rest.match(/^H(u+)/))) {
-      if (m[1].length > 4) throw new Error('« ' + m[0] + ' » : une vache n\'a que quatre estomacs (Hu à Huuuu)');
+    if ((m = rest.match(LABEL_RE()))) { o.kind = 'label'; o.value = m[0]; }
+    else if (dialect < 3 && (m = rest.match(/^H(u+)/))) {
+      if (m[1].length > 4) throw new Error('« ' + m[0] + ' » : une vache n\'a que quatre estomacs');
       o.kind = 'reg'; o.value = m[1].length - 1;
+    }
+    else if (dialect === 3 && (m = rest.match(/^H(e+)u/))) {
+      if (m[1].length > 4) throw new Error('« ' + m[0] + ' » : une vache n\'a que quatre estomacs (Heu à Heeeeu)');
+      o.kind = 'reg'; o.value = m[1].length - 1;
+    }
+    else if (dialect === 3 && /^Hu/.test(rest)) {
+      const bad = rest.match(/^Hu+/)[0];
+      throw new Error('« ' + bad + ' » : les estomacs s\'écrivent maintenant Heu, Heeu, Heeeu, Heeeeu (ici H' + 'e'.repeat(Math.min(bad.length - 1, 4)) + 'u)');
+    }
+    else if (dialect === 3 && /^O/.test(rest)) {
+      const bad = rest.match(/^Oo*/)[0];
+      throw new Error('« ' + bad + ' » : les étiquettes s\'écrivent maintenant Ho, Hoo, Hooo… (ici H' + 'o'.repeat(bad.length) + ')');
     }
     else if ((m = rest.match(/^Hm+/))) { o.kind = 'num'; o.value = 0; }
     else if ((m = rest.match(/^[Pp]r+o+u+t+/))) { o.kind = 'const'; o.value = OP.BOUSE; }
     else if ((m = rest.match(/^[Mm]ia+m+/))) { o.kind = 'const'; o.value = OP.BURGER; }
-    else if ((m = rest.match(legacy ? /^(?:[Gg]r)?(?:e+u*h*|u+h*|h+)/ : /^(?:[Gg]r)?(?:e+u*|u+)/))) { o.kind = 'num'; o.value = parseMooNumber(m[0]); }
+    else if ((m = rest.match(dialect === 1 ? /^(?:[Gg]r)?(?:e+u*h*|u+h*|h+)/ : /^(?:[Gg]r)?(?:e+u*|u+)/))) { o.kind = 'num'; o.value = parseMooNumber(m[0]); }
     else if (rest[0] === '?') { o.kind = 'num'; o.value = 0; m = ['']; } // ? tout seul : n'importe où sur le ruban
     else if (/^[Gg]r/.test(rest)) throw new Error('« ' + (rest.match(/^\S+/) || [''])[0] + ' » : gr doit être suivi d\'un nombre (gruuu = −3, greuu = −12)');
-    else if (/^[EU]/.test(rest) || /^H(?![um])/.test(rest)) {
+    else if (/^[EU]/.test(rest) || /^H(?![umeo])/.test(rest)) {
       const bad = (rest.match(/^\S+/) || [''])[0];
       throw new Error('« ' + bad + ' » : les chiffres s\'écrivent en minuscules (e, u) ; pour un négatif, mets gr devant (gr' + bad.toLowerCase() + ')');
     }
@@ -169,7 +186,7 @@
 
   function isClairLabel(s) {
     return /^[A-Za-zÀ-ÿ_][\wÀ-ÿ]*$/.test(s) && MNEMONICS[stripAccents(s).toUpperCase()] === undefined
-      && !/^R[1-4]$/i.test(s) && !/^(DATA|DAT|FOIN)$/i.test(s);
+      && !/^R[1-4]$/i.test(s) && !/^(DATA|DAT|FOIN)$/i.test(s) && !/^H(e+u|m+)$/.test(s);
   }
 
   function operandMode(o) {
@@ -200,7 +217,8 @@
         if (!isClairLabel(m[1])) throw new Error('« ' + m[1] + ' » ne peut pas être une étiquette (mot réservé)');
         L.labels.push(m[1]); i += m[0].length; skip(); continue;
       }
-      if ((m = rest.match(/^O(o*)/))) {
+      const w0 = stripAccents((rest.match(/^[A-Za-zÀ-ÿ]+/) || [''])[0]).toUpperCase();
+      if ((m = rest.match(LABEL_RE())) && MNEMONICS[w0] === undefined) {
         L.labels.push(m[0]); i += m[0].length; if (s[i] === ':') i++; skip(); continue;
       }
       break;
@@ -227,7 +245,7 @@
 
     // ---- en meuglement ----
     L.style = 'moo';
-    const sep = c => /[\s,]/.test(c) || (c === 'h' && !legacy); // h : un silence
+    const sep = c => /[\s,]/.test(c) || (c === 'h' && dialect >= 2); // h : un silence
     const skipMoo = () => { while (i < s.length && sep(s[i])) i++; };
     skipMoo();
     if (i >= s.length) return;
@@ -339,7 +357,7 @@
     if (style === 'moo') {
       let core;
       if (o.kind === 'num') core = mooNumber(o.value);
-      else if (o.kind === 'reg') core = 'H' + 'u'.repeat(o.value + 1);
+      else if (o.kind === 'reg') core = 'H' + 'e'.repeat(o.value + 1) + 'u';
       else if (o.kind === 'const') core = constValueMoo(o.value);
       else core = names && names[o.value] ? names[o.value] : o.value;
       if (o.addr && o.kind === 'num' && o.value === 0) core = 'Hmm';
@@ -362,13 +380,13 @@
   }
 
   /**
-   * Convertit un code meuglé de l'ancienne écriture (e = 100, u = 10, h = 1) vers la nouvelle.
+   * Convertit un code meuglé d'une ancienne écriture (version 1 ou 2, voir « dialect ») vers l'actuelle.
    * Renvoie le nouveau source, ou null si l'ancien code ne s'assemblait pas.
    */
-  function fromLegacy(src) {
-    legacy = true;
+  function fromLegacy(src, version) {
+    dialect = version || 1;
     let parsed;
-    try { parsed = parse(src); } finally { legacy = false; }
+    try { parsed = parse(src); } finally { dialect = 3; }
     if (parsed.some(L => L.error)) return null;
     return render(parsed, 'moo', true);
   }
@@ -384,7 +402,7 @@
     if (style === 'moo') {
       names = {};
       let k = 0;
-      parsed.forEach(L => L.labels.forEach(l => { if (!(l in names)) names[l] = 'O' + 'o'.repeat(k++); }));
+      parsed.forEach(L => L.labels.forEach(l => { if (!(l in names)) names[l] = 'H' + 'o'.repeat(++k); }));
     }
     const labelOf = L => L.labels.map(l => (names ? names[l] : l + ':')).join(' ');
     const labelW = Math.max(0, ...parsed.map(L => labelOf(L).length));

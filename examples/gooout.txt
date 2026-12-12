@@ -1,6 +1,6 @@
-debut:   MOV     fin, R1         ; Hu = la zone devant moi
-         MOV     -12, R2         ; Huu = la zone derrière moi (12 cases)
-         MOV     12, R3          ; Huuu = 12 cases de chaque côté
+debut:   MOV     fin, R1         ; Heu = la zone devant moi
+         MOV     -12, R2         ; Heeu = la zone derrière moi (12 cases)
+         MOV     12, R3          ; Heeeu = 12 cases de chaque côté
 garde:   SIDIFF  [R1], HERBE     ; quelque chose devant ?
          MOV     BOUSE, [R1]     ; dehors ! une bouse dessus
          SIDIFF  [R2], HERBE     ; quelque chose derrière ?

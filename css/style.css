@@ -211,6 +211,10 @@ input[type=color] { width: 44px; height: 34px; border: 2px solid var(--wood-ligh
 
 /* ---------------------------------------------------------------- manuel */
 .manual { margin-top: 18px; line-height: 1.55; max-width: 1100px; }
+.manual .dedication {
+  font-family: var(--serif); font-style: italic; font-size: 1.05rem; color: var(--wood);
+  border-left: 4px solid var(--wood-light); background: #fbf5e3; padding: 8px 14px; border-radius: 0 10px 10px 0;
+}
 .manual h3 { font-family: var(--serif); color: var(--red); margin-top: 1.4em; }
 .manual table { border-collapse: collapse; width: 100%; font-size: 0.9rem; margin: 8px 0; }
 .manual th, .manual td { border-bottom: 1px dotted #d9c59a; padding: 4px 6px; text-align: left; vertical-align: top; }
@@ -250,6 +254,28 @@ input[type=color] { width: 44px; height: 34px; border: 2px solid var(--wood-ligh
   .manual .cols { grid-template-columns: 1fr; }
   .examples { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------------------------------------------------------------- plein pré (paysage) */
+.menu-btn { display: none; }
+body.fullfield { overflow: hidden; }
+body.fullfield .top, body.fullfield .lower { display: none; }
+body.fullfield main { padding: 0; }
+body.fullfield .arena { margin: 0; }
+body.fullfield .field-wrap {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0; max-width: none; border-radius: 10px;
+  width: min(100vw, calc(100vh * 1.5)); width: min(100vw, calc(100dvh * 1.5));
+}
+body.fullfield .menu-btn {
+  display: flex; align-items: center; justify-content: center; position: fixed; top: 8px; left: 8px; z-index: 31;
+  width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--wood); background: var(--paper);
+  font-size: 1.3rem; cursor: pointer; box-shadow: var(--shadow); color: var(--ink);
+}
+body.fullfield .controls {
+  display: none; position: fixed; top: 56px; left: 8px; z-index: 30; margin: 0;
+  width: min(380px, calc(100vw - 16px)); max-height: calc(100vh - 64px); overflow: auto;
+}
+body.fullfield.menu-open .controls { display: flex; }
+body.fullfield .status { margin-left: 0; }
 
 /* ---------------------------------------------------------------- bandeau */
 .toast {
