@@ -229,17 +229,24 @@ test('conversion de l\'écriture w / W', () => {
 });
 
 console.log('Le Meuh');
-test('huit lettres, des commentaires, des boucles bien fermées', () => {
-  assert.deepStrictEqual(prog('mM eE ; uU\nuU hH', 'meuh').cells, [19, 20, 21, 22, 23, 24, 25, 26]);
-  assert.ok(/il n'y a que/.test(A.assembleMeuh('Mx').errors[0].msg));
-  assert.ok(/jamais fermée/.test(A.assembleMeuh('uMU u').errors[0].msg));
-  assert.ok(/pas été ouverte/.test(A.assembleMeuh('U').errors[0].msg));
-  assert.strictEqual(A.toMeuh([22, 25, 23, 20, 26, 24]), 'EhuMHU');
+const L = s => A.meuhFromLetters(s); // ancienne forme en lettres -> paires
+test('huit paires, des commentaires, des boucles bien fermées', () => {
+  assert.deepStrictEqual(prog('Meuh? Meuh. Meuh. Meuh? ; recule, avance\nMeuh! Meuh! Meuh. Meuh.\nMeuh! Meuh? Meuh? Meuh!\nMeuh! Meuh? Meuh? Meuh!\nMeuh. Meuh! Meuh! Meuh.', 'meuh').cells, [19, 20, 21, 22, 23, 24, 23, 24, 25, 26]);
+  assert.deepStrictEqual(prog(L('mM eE ; uU\nuU hH'), 'meuh').cells, [19, 20, 21, 22, 23, 24, 25, 26]);
+  assert.deepStrictEqual(prog('MEUUUH. meuh? Ook! Ook.', 'meuh').cells, [20, 26]); // on tolère les longs meuh et le Ook!
+  assert.ok(/on ne dit que/.test(A.assembleMeuh('Meuh. Meuh? Moo').errors[0].msg));
+  assert.ok(/ne veut rien dire/.test(A.assembleMeuh('Meuh? Meuh?').errors[0].msg));
+  assert.ok(/par paires/.test(A.assembleMeuh('Meuh. Meuh? Meuh.').errors[0].msg));
+  assert.ok(/jamais fermée/.test(A.assembleMeuh(L('uMU u')).errors[0].msg));
+  assert.ok(/pas été ouverte/.test(A.assembleMeuh(L('U')).errors[0].msg));
+  assert.strictEqual(A.toMeuh([22, 25, 23]), 'Meuh. Meuh.\nMeuh. Meuh!\nMeuh! Meuh?');
+  assert.deepStrictEqual(A.assembleMeuh(A.toMeuh([22, 25, 23, 20, 26, 24])).cells, [22, 25, 23, 20, 26, 24]);
+  assert.strictEqual(A.meuhFromLetters('Meuh. Meuh?'), 'Meuh. Meuh?');
   assert.strictEqual(A.toMeuh([22, 3]), null);
   assert.deepStrictEqual(prog('AVANCE\nPLUS\nm uu Heu').cells, [20, 22, 2003, 2, 0]); // en clair dans un meuglement
 });
 test('le museau : déplacer, ajouter, avaler, recracher', () => {
-  const m = machineWith('MEEEhmH', {}, 'meuh');
+  const m = machineWith(L('MEEEhmH'), {}, 'meuh');
   const cow = m.players[0].cows[0], base = m.players[0].base;
   assert.strictEqual(cow.muzzle, (base + 7) % 400); // juste après le programme
   m.step(); assert.strictEqual(cow.muzzle, (base + 8) % 400);
@@ -247,19 +254,19 @@ test('le museau : déplacer, ajouter, avaler, recracher', () => {
   m.step(); assert.strictEqual(cow.regs[0], 3);
   m.step(); m.step(); assert.strictEqual(m.core[(base + 7) % 400], 3);
 });
-test('les boucles u … U', () => {
+test('les boucles Meuh! Meuh? … Meuh? Meuh!', () => {
   // u saute après le U quand le museau est sur de l'herbe
-  const m = machineWith('uEUM', {}, 'meuh');
+  const m = machineWith(L('uEUM'), {}, 'meuh');
   const cow = m.players[0].cows[0], base = m.players[0].base;
   m.step(); assert.strictEqual(cow.pc, (base + 3) % 400);
   // U revient après le u tant que ce n'est pas de l'herbe : EEE puis u e U compte jusqu'à 0
-  const m2 = machineWith('EEEueUM', {}, 'meuh');
+  const m2 = machineWith(L('EEEueUM'), {}, 'meuh');
   for (let k = 0; k < 3 + 1 + 3 * 2; k++) m2.step();
   assert.strictEqual(m2.core[(m2.players[0].base + 7) % 400], 0);
   assert.strictEqual(m2.players[0].cows[0].pc, (m2.players[0].base + 6) % 400);
 });
-test('h avale un vrai burger : +1 point', () => {
-  const m = machineWith('h', {}, 'meuh');
+test('Meuh. Meuh! avale un vrai burger : +1 point', () => {
+  const m = machineWith(L('h'), {}, 'meuh');
   const at = m.players[0].cows[0].muzzle;
   m.core[at] = CW.OP.BURGER; m.natural[at] = 1;
   const ev = m.step();

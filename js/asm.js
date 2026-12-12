@@ -358,42 +358,80 @@
   // ======================================================================
   // Le Meuh : huit lettres, à la brainfuck
   // ======================================================================
-  const MEUH = {};
-  OPS.forEach(o => { if (o.meuh) MEUH[o.meuh] = o.code; });
-  const MEUH_LETTER = {};
-  OPS.forEach(o => { if (o.meuh) MEUH_LETTER[o.code] = o.meuh; });
+  // Chaque instruction est une paire de mots « Meuh » ponctués : . ? ou !
+  // On tolère les répétitions et la casse (Meuuuh!, MEUH?), et même « Ook » pour les vrais programmes Ook!.
+  const MEUH = {};       // « .? » → code
+  const MEUH_PAIR = {};  // code → « Meuh. Meuh? »
+  const MEUH_LETTER = {}; // ancienne écriture à huit lettres → code
+  OPS.forEach(o => {
+    if (!o.meuh) return;
+    MEUH[o.meuh[4] + o.meuh[10]] = o.code;
+    MEUH_PAIR[o.code] = o.meuh;
+    MEUH_LETTER[o.letter] = o.code;
+  });
+  const MEUH_WORD = /^(?:m+e+u+h+|o+o+k+)([.?!])/i;
 
-  /** Assemble un programme en Meuh pur : m M e E u U h H, espaces libres, « ; » pour un commentaire. */
+  /** Assemble un programme en Meuh! : des paires de Meuh. Meuh? Meuh!, « ; » pour un commentaire. */
   function assembleMeuh(src) {
     const errors = [];
     const cells = [];
     const map = [];
     const stack = [];
+    let half = null; // premier mot d'une paire en attente : { p, line }
     src.replace(/\r/g, '').split('\n').forEach((line, li) => {
       const body = line.split(';')[0];
-      const addr = cells.length;
-      for (const ch of body) {
-        if (/\s/.test(ch)) continue;
-        if (MEUH[ch] === undefined) {
-          errors.push({ line: li + 1, msg: '« ' + ch + ' » : en Meuh, il n\'y a que m M e E u U h H (un commentaire commence par ;)' });
+      let i = 0;
+      while (i < body.length) {
+        if (/\s/.test(body[i])) { i++; continue; }
+        const m = body.slice(i).match(MEUH_WORD);
+        if (!m) {
+          const bad = body.slice(i).match(/^\S+/)[0];
+          errors.push({ line: li + 1, msg: '« ' + bad + ' » : en Meuh!, on ne dit que Meuh. Meuh? ou Meuh! (un commentaire commence par ;)' });
+          i += bad.length;
           continue;
         }
-        if (ch === 'u') stack.push(li + 1);
-        if (ch === 'U' && !stack.pop()) errors.push({ line: li + 1, msg: 'ce U ferme une boucle qui n\'a pas été ouverte par un u' });
-        cells.push(MEUH[ch]);
+        i += m[0].length;
+        if (!half) { half = { p: m[1], line: li + 1 }; continue; }
+        const key = half.p + m[1];
+        const at = half.line;
+        half = null;
+        const code = MEUH[key];
+        if (code === undefined) { errors.push({ line: at, msg: '« Meuh? Meuh? » ne veut rien dire (c\'est la seule paire qui n\'est pas une instruction)' }); continue; }
+        if (code === OP.TANTQUE) stack.push(at);
+        if (code === OP.REFAIS && !stack.pop()) errors.push({ line: at, msg: 'ce « Meuh? Meuh! » ferme une boucle qui n\'a pas été ouverte par un « Meuh! Meuh? »' });
+        const last = map[map.length - 1];
+        if (last && last.line === at) last.len++; else map.push({ line: at, addr: cells.length, len: 1 });
+        cells.push(code);
       }
-      if (cells.length > addr) map.push({ line: li + 1, addr, len: cells.length - addr });
     });
-    stack.forEach(l => errors.push({ line: l, msg: 'ce u ouvre une boucle qui n\'est jamais fermée par un U' }));
+    if (half) errors.push({ line: half.line, msg: 'un « Meuh' + half.p + ' » tout seul : les Meuh vont par paires' });
+    stack.forEach(l => errors.push({ line: l, msg: 'ce « Meuh! Meuh? » ouvre une boucle qui n\'est jamais fermée par un « Meuh? Meuh! »' }));
     if (cells.length > MAX_PROGRAM) errors.push({ line: 0, msg: 'programme trop long : ' + cells.length + ' cases (maximum ' + MAX_PROGRAM + ')' });
     if (cells.length === 0 && !errors.length) errors.push({ line: 0, msg: 'programme vide : la vache n\'a rien à brouter' });
     return { cells, start: 0, errors, map, labels: {} };
   }
 
-  /** Des entiers écrits uniquement en Meuh ? Renvoie la suite de lettres, sinon null. */
+  /** Des entiers écrits uniquement en Meuh! ? Renvoie le programme (une paire par ligne), sinon null. */
   function toMeuh(cells) {
-    if (!cells.length || !cells.every(v => MEUH_LETTER[v])) return null;
-    return cells.map(v => MEUH_LETTER[v]).join('');
+    if (!cells.length || !cells.every(v => MEUH_PAIR[v])) return null;
+    return cells.map(v => MEUH_PAIR[v]).join('\n');
+  }
+
+  /** Convertit l'ancienne écriture à huit lettres (m M e E u U h H) en paires de Meuh, commentaires compris. */
+  function meuhFromLetters(src) {
+    if (/m+e+u+h+[.?!]/i.test(src.replace(/;.*$/gm, ''))) return src; // déjà en paires
+    return src.replace(/\r/g, '').split('\n').map(line => {
+      const sc = line.indexOf(';');
+      const body = sc >= 0 ? line.slice(0, sc) : line;
+      const com = sc >= 0 ? line.slice(sc) : '';
+      const indent = (body.match(/^\s*/) || [''])[0];
+      const pairs = [...body].filter(ch => MEUH_LETTER[ch] !== undefined).map(ch => MEUH_PAIR[MEUH_LETTER[ch]]);
+      if (!pairs.length) return line;
+      // une paire par ligne ; le commentaire reste sur la première
+      const first = indent + pairs[0];
+      return [com ? first.padEnd(Math.max(first.length + 2, 16)) + com : first]
+        .concat(pairs.slice(1).map(q => indent + q)).join('\n');
+    }).join('\n');
   }
 
   // ======================================================================
@@ -555,5 +593,5 @@
   /** Assemble un source selon sa langue : 'moo' (meuglement, par défaut) ou 'meuh'. */
   function build(src, lang) { return lang === 'meuh' ? assembleMeuh(src) : assemble(src); }
 
-  CW.asm = { parse, assemble, assembleMeuh, build, toMeuh, MEUH, translate, fromLegacy, disassemble, describeCell, mooNumber, parseMooNumber, pack, unpack, ACTIONS, MNEMONICS };
+  CW.asm = { parse, assemble, assembleMeuh, build, toMeuh, meuhFromLetters, MEUH, translate, fromLegacy, disassemble, describeCell, mooNumber, parseMooNumber, pack, unpack, ACTIONS, MNEMONICS };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -22,18 +22,20 @@ Hoo   m     eeuuuuuuu? Heu   ; Heu = un nombre au hasard (0 à 26)...
 Hooo
 `;
 
-  const DEFAULT_MEUH = `; MA PREMIÈRE VACHE EN MEUH — huit lettres, pas une de plus.
-; m M : le museau recule / avance       e E : la case sous le museau −1 / +1
-; u U : boucle tant que ce n'est pas de l'herbe
-; h H : avaler la case / la recracher   ; : un commentaire
-E          ; une bouse sous mon museau
-h          ; je l'avale
-u          ; tant que ce n'est pas de l'herbe…
-  MMMMM    ;   museau 5 cases plus loin
-  H        ;   je recrache la bouse
-U          ; …je recommence
+  const DEFAULT_MEUH = `; MA PREMIÈRE VACHE EN MEUH! — des Meuh, par paires, et rien d'autre.
+; Les boutons au-dessus écrivent les huit paires ; survole-les pour savoir ce qu'elles font.
+Meuh. Meuh.        ; une bouse sous mon museau (herbe + 1)
+Meuh. Meuh!        ; je l'avale
+Meuh! Meuh?        ; tant que ce n'est pas de l'herbe…
+  Meuh. Meuh?      ;   museau une case plus loin…
+  Meuh. Meuh?
+  Meuh. Meuh?
+  Meuh. Meuh?
+  Meuh. Meuh?      ;   …5 cases en tout
+  Meuh! Meuh.      ;   je recrache la bouse
+Meuh? Meuh!        ; …je recommence
 `;
-  const CODE_KEY = { moo: 'cw-code-v5', meuh: 'cw-meuh-v1' };
+  const CODE_KEY = { moo: 'cw-code-v5', meuh: 'cw-meuh-v2' };
 
   const state = {
     lang: 'moo',
@@ -454,14 +456,17 @@ U          ; …je recommence
     pal.innerHTML = '';
     let items;
     if (state.lang === 'meuh') {
-      items = CW.OPS.filter(o => o.meuh).map(o => ({ t: o.meuh, title: o.name + ' — ' + o.desc, op: o.code, raw: true }));
+      items = CW.OPS.filter(o => o.meuh).map(o => ({ t: o.meuh, label: o.meuh + ' · ' + o.name.toLowerCase(), title: o.name + ' — ' + o.desc, op: o.code, raw: true, nl: true }));
       items.push({ t: ';', title: 'Commentaire : tout ce qui suit est ignoré', raw: true });
     } else items = buildMooItems();
     items.forEach(it => {
       const b = document.createElement('button');
-      b.textContent = it.t; b.title = it.title;
+      b.textContent = it.label || it.t; b.title = it.title;
       b.addEventListener('click', () => {
-        insertAtCursor(it.raw ? it.t : it.t + ' ');
+        let text = it.nl ? it.t + '\n' : it.raw ? it.t : it.t + ' ';
+        // une paire Meuh! commence sa propre ligne (sinon elle finirait dans un commentaire)
+        if (it.nl) { const before = code.value.slice(0, code.selectionStart); if (before && !before.endsWith('\n')) text = '\n' + text; }
+        insertAtCursor(text);
         if (it.op != null) CW.audio.playOp(it.op, 0);
       });
       pal.appendChild(b);
@@ -486,7 +491,10 @@ U          ; …je recommence
     try { localStorage.setItem(CODE_KEY[state.lang], code.value); } catch (e) { /* tant pis */ }
     state.lang = lang;
     $('#lang').value = lang;
-    code.value = localStorage.getItem(CODE_KEY[lang]) || (lang === 'meuh' ? DEFAULT_MEUH : DEFAULT_CODE);
+    let saved = localStorage.getItem(CODE_KEY[lang]);
+    // ancienne écriture du Meuh à huit lettres : on la convertit en paires
+    if (!saved && lang === 'meuh' && localStorage.getItem('cw-meuh-v1')) saved = CW.asm.meuhFromLetters(localStorage.getItem('cw-meuh-v1'));
+    code.value = saved || (lang === 'meuh' ? DEFAULT_MEUH : DEFAULT_CODE);
     document.body.classList.toggle('lang-meuh', lang === 'meuh');
     buildPalette();
     refreshEditor();
@@ -642,11 +650,11 @@ U          ; …je recommence
       if (meuh && !(CW.EXAMPLES[i - 1] && CW.EXAMPLES[i - 1].lang === 'meuh')) {
         const head = document.createElement('div');
         head.className = 'board intro grimoire-part';
-        head.innerHTML = `<h2>🔤 Le pré des puristes <span class="badge">le Meuh</span></h2>
-          <p>Huit lettres et pas une de plus, à la façon du langage <i>brainfuck</i> : m M e E u U h H. La vache ne bouge
-          presque pas : c'est son <b>museau</b> qui se promène sur le ruban. Un hommage à la machine de Turing, et un vrai
-          casse-tête. Choisis « Meuh » comme langue dans l'étable pour écrire les tiens. Les vaches du Meuh affrontent
-          celles du meuglement sur le même pré.</p>`;
+        head.innerHTML = `<h2>🔤 Le pré des puristes <span class="badge">Meuh! · hardcore</span></h2>
+          <p>Rien que des « Meuh », par paires : <i>Meuh. Meuh?</i>, <i>Meuh! Meuh!</i>… C'est le langage <i>Ook!</i>, cousin
+          de <i>brainfuck</i>, avec l'accent du pré. La vache ne bouge presque pas : c'est son <b>museau</b> qui se promène
+          sur le ruban. Un hommage à la machine de Turing, et un vrai casse-tête. Choisis « Meuh! » comme langue dans
+          l'étable pour écrire les tiens. Les vaches du Meuh! affrontent celles du meuglement sur le même pré.</p>`;
         box.appendChild(head);
       }
       const card = document.createElement('article');
@@ -748,6 +756,7 @@ U          ; …je recommence
       state.contenders = saved.filter(c => Array.isArray(c.cells) && c.cells.length).slice(0, MAX_CONTENDERS);
       state.contenders.forEach(c => {
         c.uid = ++state.uid;
+        if (c.lang === 'meuh' && c.source) c.source = CW.asm.meuhFromLetters(c.source);
         if (storedHerd.d === 4 || c.lang === 'meuh') return;
         // enregistrées avec une ancienne écriture : on convertit leur source, et les exemples prennent leur nouvelle version
         const ex = c.origin === 'exemple' && CW.EXAMPLES.find(e => e.name === c.name);

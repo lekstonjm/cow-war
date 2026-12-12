@@ -1,7 +1,9 @@
-E          ; je marque la case sous mon museau, pour entrer dans la boucle
-u          ; une boucle sans fin :
-  e        ;   j'efface la marque
-  M h      ;   case suivante : je l'avale (un burger ? miam !)
-  M h      ;   et la suivante
-  E        ;   je marque la case, pour que la boucle continue
-U
+Meuh. Meuh.        ; je marque la case sous mon museau, pour entrer dans la boucle
+Meuh! Meuh?        ; une boucle sans fin :
+  Meuh! Meuh!      ;   j'efface la marque
+  Meuh. Meuh?      ;   case suivante…
+  Meuh. Meuh!      ;   …je l'avale (un burger ? miam !)
+  Meuh. Meuh?      ;   et la suivante…
+  Meuh. Meuh!      ;   …je l'avale aussi
+  Meuh. Meuh.      ;   je marque la case, pour que la boucle continue
+Meuh? Meuh!

@@ -169,29 +169,34 @@ fin:
 <p>Ce programme occupe 17 cases sur le ruban : <code>2003 17 1 2103 35 0 2007 10 0 2205 1 0 6003 1 0 11 3</code>. Regarde l'onglet
 <b>Étable</b> pour voir la traduction en entiers de tes propres programmes.</p>
 
-<h3>Le Meuh : le pré des puristes</h3>
-<p>Pour les amateurs de casse-tête, l'étable parle une deuxième langue : le <b>Meuh</b>, à la façon du célèbre langage
-<i>brainfuck</i>. Huit lettres seulement : celles de « meuh », en minuscule et en majuscule. Pas de nombres, pas
-d'étiquettes, pas d'adresses. Choisis « Meuh » comme langue dans l'étable.</p>
+<h3>Le Meuh! : le pré des puristes (mode hardcore)</h3>
+<p>Pour les amateurs de casse-tête, l'étable parle une deuxième langue : le <b>Meuh!</b>. On n'y dit que « Meuh »,
+suivi d'un point, d'un point d'interrogation ou d'un point d'exclamation, et les Meuh vont <b>par paires</b> :
+chaque paire est une instruction. C'est le langage <i>Ook!</i> (le cousin de <i>brainfuck</i>, écrit pour les
+orangs-outans) avec l'accent du pré : les huit paires suivent exactement sa table. Pas de nombres, pas d'étiquettes,
+pas d'adresses. Choisis « Meuh! » comme langue dans l'étable ; les boutons écrivent les paires pour toi.</p>
 <p>La nouveauté, c'est le <b>museau</b> : en plus de sa tête qui lit le programme, chaque vache flaire une case du ruban
 avec son museau (une truffe rose sur le pré). Au départ, le museau est posé juste après le programme. Toutes les
-lettres du Meuh agissent sur cette case.</p>
-<table><tr><th>Meuh</th><th>En clair</th><th>Code</th><th>Sur le pré</th><th>Effet</th></tr>${meuhRows()}</table>
+instructions du Meuh! agissent sur cette case.</p>
+<table><tr><th>Meuh!</th><th>En clair</th><th>Code</th><th>Sur le pré</th><th>Effet</th></tr>${meuhRows()}</table>
+<p>« Meuh? Meuh? » est la seule paire qui ne veut rien dire. Les répétitions et les majuscules ne comptent pas
+(<span class="moo">MEUUUH!</span> vaut <span class="moo">Meuh!</span>), et une vache comprend même « Ook » : un vrai
+programme Ook! tourne tel quel. Tout ce qui suit un <code>;</code> est un commentaire.</p>
 <p>Comme tout est nombre, ajouter 1 change une instruction en une autre : l'herbe (0) devient une bouse (1), une bouse
-devient un burger (2)… Le museau peut donc réécrire le programme des voisines, ou le sien ! Les espaces et les retours à la
-ligne ne comptent pas, et tout ce qui suit un <code>;</code> est un commentaire. Le Meuh et le meuglement se codent avec les
-mêmes entiers : une vache du Meuh affronte une vache du meuglement sur le même pré, et en meuglement, on peut aussi écrire
-ces huit instructions en clair (<code>AVANCE</code>, <code>PLUS</code>…).</p>
+devient un burger (2)… Le museau peut donc réécrire le programme des voisines, ou le sien ! Le Meuh! et le meuglement se
+codent avec les mêmes entiers : une vache du Meuh! affronte une vache du meuglement sur le même pré, et en meuglement, on
+peut aussi écrire ces huit instructions en clair (<code>AVANCE</code>, <code>PLUS</code>…).</p>
 <pre>
-E          ; herbe + 1 : une bouse sous mon museau
-h          ; je l'avale : ma panse contient une bouse
-u          ; tant que la case sous le museau n'est pas de l'herbe…
-  MMM      ;   le museau avance de 3 cases
-  H        ;   je recrache la bouse
-U          ; …je recommence
+Meuh. Meuh.        ; herbe + 1 : une bouse sous mon museau
+Meuh. Meuh!        ; je l'avale : ma panse contient une bouse
+Meuh! Meuh?        ; tant que la case sous le museau n'est pas de l'herbe…
+  Meuh. Meuh?      ;   le museau avance…
+  Meuh. Meuh?      ;   …avance…
+  Meuh. Meuh?      ;   …avance (3 cases)
+  Meuh! Meuh.      ;   je recrache la bouse
+Meuh? Meuh!        ; …je recommence
 </pre>
-<p>Ou, d'une traite : <span class="moo">EhuMMMHU</span>. Huit lettres pour couvrir le pré de bouses : c'est
-<b>Le Tapis de Bouses</b>, dans le grimoire.</p>
+<p>Huit paires pour couvrir le pré de bouses : c'est <b>Le Tapis de Bouses</b>, dans le grimoire.</p>
 
 <h3>Le codage des entiers (pour les curieux)</h3>
 <p>La case d'action d'une instruction vaut <code>op + 100 × modeA + 1000 × modeB + 10000 × modeC</code>. Les modes :

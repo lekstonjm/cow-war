@@ -175,22 +175,16 @@
       case 18: // mM : un veau !
         moo({ pitch: base * 2, dur: 0.45, shape: ['e', 'eu', 'u'], bend: 0.9, gain: 0.3 });
         break;
-      // ---- le Meuh : des petits bruits de museau ----
-      case 19: case 20: // m M : le museau flaire
-        noise({ freq: k === 20 ? 1400 : 900, type: 'bandpass', q: 6, dur: 0.07, gain: 0.08 });
+      // ---- le Meuh! : deux petits meuglements, l'intonation suit la ponctuation ----
+      case 19: case 20: case 21: case 22: case 23: case 24: case 25: case 26: {
+        const pair = CW.OPS[k].meuh; // « Meuh. Meuh? »
+        [pair[4], pair[10]].forEach((p, n) => {
+          const bend = p === '?' ? 1.45 : p === '!' ? 0.7 : 0.95;
+          moo({ pitch: base * (p === '!' ? 1.15 : 1), dur: p === '!' ? 0.11 : 0.15, shape: ['m', 'eu', 'u'], bend, gain: p === '!' ? 0.32 : 0.24, at: n * 0.16 });
+        });
+        if (k === 25) tone({ type: 'sine', freq: 420, freqEnd: 160, dur: 0.12, gain: 0.12, at: 0.32 }); // glup
         break;
-      case 21: case 22: // e E : moins / plus
-        moo({ pitch: base * (k === 22 ? 1.25 : 0.8), dur: 0.12, shape: ['e'], bend: k === 22 ? 1.2 : 0.8, gain: 0.22 });
-        break;
-      case 23: case 24: // u U : la boucle
-        moo({ pitch: base * (k === 23 ? 1 : 0.85), dur: 0.14, shape: ['u'], bend: 1, gain: 0.2 });
-        break;
-      case 25: // h : on avale (glup)
-        tone({ type: 'sine', freq: 420, freqEnd: 160, dur: 0.12, gain: 0.18 });
-        break;
-      case 26: // H : on recrache (ptou)
-        noise({ freq: 1800, freqEnd: 600, type: 'bandpass', q: 2, dur: 0.1, gain: 0.12 });
-        break;
+      }
       default: break; // incompréhensible : la vache avance en silence
     }
   }
