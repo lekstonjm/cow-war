@@ -1,5 +1,6 @@
 debut:   MOV     fin, R2         ; Huu = je renifle à partir de ma fin
-         MOV     340, R3         ; Huuu = je regarde 340 cases au plus
+         MOV     34, R3          ; Huuu = 34...
+         MUL     10, R3          ; ...fois 10 : je regarde 340 cases au plus
 renifle: ADD     1, R2
          SIEGAL  [R2], BURGER    ; un burger ici ?
          SAUT    trouve          ; oui !

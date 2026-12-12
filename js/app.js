@@ -12,13 +12,14 @@
   const PALETTE = ['#d0342c', '#2c6fbb', '#e0a106', '#3c8d40', '#7d3cb5', '#e06aa8', '#16a2a2', '#8e5a2b', '#222222', '#ff7f2a'];
   const DEFAULT_CODE = `; MA PREMIÈRE VACHE — elle lance des bouses par rafales.
 ; Modifie-moi, puis clique sur « Envoyer au pré » !
-O     m     uh Huuu          ; Huuu = 11 tirs avant de recommencer
-Oo    m     eeuuuuuuu? Hu    ; Hu = un nombre au hasard (0 à 269)
-      Mm    Ooo Hu           ; compté après ma fin : je ne me vise pas
+O     m     eu Huuu          ; Huuu = 11 tirs avant de recommencer
+Oo    m     eeuuuuuuu? Hu    ; Hu = un nombre au hasard (0 à 26)...
+      Mmm   e Hu             ; ...fois 10 : jusqu'à 260 cases
+      Mm    Oooo Hu          ; compté après ma fin : je ne me vise pas
       m     Prout wHu        ; Prout ! une bouse là-bas
       MMMm  Oo Huuu          ; on recommence 11 fois...
       mmmm  O                ; ...puis tout depuis le début
-Ooo
+Oooo
 `;
 
   const state = {
@@ -82,7 +83,7 @@ Ooo
   }
 
   function saveContenders() {
-    try { localStorage.setItem('cw-contenders-v2', JSON.stringify(state.contenders)); } catch (e) { /* tant pis */ }
+    try { localStorage.setItem('cw-contenders-v3', JSON.stringify(state.contenders)); } catch (e) { /* tant pis */ }
   }
 
   // ======================================================================
@@ -368,7 +369,7 @@ Ooo
       : '<p class="hint">Rien pour l\'instant.</p>';
     CW.drawCowIcon($('#editorCow'), $('#progColor').value);
     try {
-      localStorage.setItem('cw-code-v2', src);
+      localStorage.setItem('cw-code-v3', src);
       localStorage.setItem('cw-name', $('#progName').value);
       localStorage.setItem('cw-color', $('#progColor').value);
     } catch (e) { /* ignore */ }
@@ -401,8 +402,9 @@ Ooo
     items.push({ t: 'Foin', title: 'DATA — pose des nombres bruts sur le ruban' });
     ['Hu', 'Huu', 'Huuu', 'Huuuu'].forEach((r, i) => items.push({ t: r, title: 'Estomac ' + (i + 1) + ' : ' + CW.REG_NAMES[i] }));
     items.push({ t: 'w', title: 'Adresse en avant : wHu = la case à Hu cases après la maison', raw: true });
-    items.push({ t: 'W', title: 'Adresse en arrière : Wuu = la case 20 cases avant la maison', raw: true });
-    items.push({ t: '?', title: 'Hasard : eee? = un nombre au hasard entre 0 et 299', raw: true });
+    items.push({ t: 'W', title: 'Adresse en arrière : Wee = la case 20 cases avant la maison', raw: true });
+    items.push({ t: '?', title: 'Hasard : eee? = un nombre au hasard entre 0 et 29 ; ? tout seul = n\'importe où sur le ruban', raw: true });
+    items.push({ t: 'h', title: 'Silence : sépare deux mots collés (eehuuu = 20 puis 3)', raw: true });
     items.push({ t: 'O', title: 'Étiquette : O, Oo, Ooo… en début de ligne', raw: true });
     items.forEach(it => {
       const b = document.createElement('button');
@@ -634,16 +636,32 @@ Ooo
     renderExamples();
     buildPalette();
 
-    code.value = localStorage.getItem('cw-code-v2') || DEFAULT_CODE;
+    code.value = localStorage.getItem('cw-code-v3') || DEFAULT_CODE;
+    // Code écrit avant le changement des chiffres (e = 100, u = 10, h = 1) : on le convertit.
+    const oldCode = localStorage.getItem('cw-code-v3') ? null : localStorage.getItem('cw-code-v2');
+    let converted = false;
+    if (oldCode) {
+      const conv = CW.asm.fromLegacy(oldCode);
+      code.value = conv || oldCode;
+      converted = true;
+    }
     $('#progName').value = localStorage.getItem('cw-name') || 'Marguerite';
     $('#progColor').value = localStorage.getItem('cw-color') || '#d0342c';
     setSound(localStorage.getItem('cw-sound') !== '0');
 
     let saved = null;
-    try { saved = JSON.parse(localStorage.getItem('cw-contenders-v2') || 'null'); } catch (e) { saved = null; }
+    try { saved = JSON.parse(localStorage.getItem('cw-contenders-v3') || localStorage.getItem('cw-contenders-v2') || 'null'); } catch (e) { saved = null; }
     if (Array.isArray(saved) && saved.length) {
       state.contenders = saved.filter(c => Array.isArray(c.cells) && c.cells.length).slice(0, MAX_CONTENDERS);
-      state.contenders.forEach(c => { c.uid = ++state.uid; });
+      state.contenders.forEach(c => {
+        c.uid = ++state.uid;
+        if (localStorage.getItem('cw-contenders-v3')) return;
+        // enregistrées avant le changement des chiffres : on convertit leur source, et les exemples prennent leur nouvelle version
+        const ex = c.origin === 'exemple' && CW.EXAMPLES.find(e => e.name === c.name);
+        if (ex) { const r = CW.asm.assemble(ex.source); c.source = ex.source; c.cells = r.cells; c.start = r.start; }
+        else if (c.source) c.source = CW.asm.fromLegacy(c.source);
+      });
+      saveContenders();
     } else {
       ['bouze-land', 'jumping-jack-flash'].forEach(id => {
         const ex = CW.EXAMPLES.find(e => e.id === id);
@@ -653,6 +671,7 @@ Ooo
     }
     install();
     refreshEditor();
+    if (converted) toast('Les chiffres meuglés ont changé (e = 10, u = 1, h = silence) : ton programme de l\'étable a été converti.');
     requestAnimationFrame(ts => { state.last = ts; frame(ts); });
   }
 

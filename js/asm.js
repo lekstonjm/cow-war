@@ -11,10 +11,12 @@
  *  lettres choisissent l'action (m déplacer, M copier, Mm ajouter, mm soustraire…).
  *  Les mots Hmm (herbe), Prout (bouse), Miam (burger) et Foin (données) existent aussi.
  *
- *  Les VALEURS se comptent avec e (100), u (10) et h (1), dans cet ordre :
- *     eeeuuuuu = 350     uh = 11     hhh = 3     Hmm = 0
- *  « gr » (un grognement) devant le nombre le rend négatif :  gruhh = −12.
- *  Une valeur suivie de ? est tirée au hasard :     eeeuuuuu? = hasard(350).
+ *  Les VALEURS se comptent avec e (10) et u (1), dans cet ordre :
+ *     eeeuuuuu = 35      eu = 11     uuu = 3     Hmm = 0
+ *  « gr » (un grognement) devant le nombre le rend négatif :  greuu = −12.
+ *  Une valeur suivie de ? est tirée au hasard :     eeeuuuuu? = hasard(35).
+ *  Un ? tout seul est tiré n'importe où sur le ruban (0 à 399).
+ *  h est un silence : il sépare deux mots collés (eehuuu = 20 puis 3).
  *  Prout et Miam valent les instructions bouse (1) et burger (2).
  *
  *  Les ÉTIQUETTES sont des O suivis de o : O, Oo, Ooo… En début de ligne,
@@ -25,12 +27,12 @@
  *
  *  Les ADRESSES : w (en avant) ou W (en arrière) devant une valeur, une étiquette
  *  ou un estomac. Elles sont comptées depuis la MAISON de la vache :
- *     wHu = la case à Hu cases après la maison ;  Weee = 300 cases avant.
+ *     wHu = la case à Hu cases après la maison ;  Weee = 30 cases avant.
  *
  *  Tout peut être collé tant que ce n'est pas ambigu ; sinon on met une espace.
  *
  * ---- En clair --------------------------------------------------------------
- *    MOV 350?, R1      ADD fin, R1      MOV BOUSE, [R1]     SAUT boucle
+ *    MOV 35?, R1       ADD fin, R1      MOV BOUSE, [R1]     SAUT boucle
  *  valeurs : 12, -12, 12?, R1, R1?, étiquette, BOUSE…  ; adresses : [12] [-12] [R1] [-R1] [12?] [fin]
  */
 (function (root) {
@@ -71,18 +73,27 @@
   //   { kind: 'num'|'reg'|'label'|'const', value, addr: null|'+'|'-', rnd: bool }
   // ======================================================================
 
+  // Ancienne écriture (e = 100, u = 10, h = 1), seulement pour convertir un vieux code.
+  let legacy = false;
+
+  /** 35 → « eeeuuuuu », −12 → « greuu ». Au-delà de 99, on écrit en chiffres (meugler 34 e serait illisible). */
   function mooNumber(v) {
     if (v === 0) return 'Hmm';
-    const neg = v < 0;
     const a = Math.abs(v);
-    const s = 'e'.repeat(Math.floor(a / 100)) + 'u'.repeat(Math.floor((a % 100) / 10)) + 'h'.repeat(a % 10);
-    return (neg ? 'gr' : '') + s;
+    if (a >= 100) return String(v);
+    return (v < 0 ? 'gr' : '') + 'e'.repeat(Math.floor(a / 10)) + 'u'.repeat(a % 10);
   }
-  /** « eeeuuuuu » → 350, « gruhh » → −12. Les chiffres s'écrivent en minuscules. */
+  /** « eeeuuuuu » → 35, « greuu » → −12. Les chiffres s'écrivent en minuscules. */
   function parseMooNumber(s) {
-    const mm = s.match(/^([Gg]r)?(e*)(u*)(h*)$/);
-    if (!mm || !(mm[2] + mm[3] + mm[4])) return null;
-    const v = 100 * mm[2].length + 10 * mm[3].length + mm[4].length;
+    if (legacy) {
+      const ml = s.match(/^([Gg]r)?(e*)(u*)(h*)$/);
+      if (!ml || !(ml[2] + ml[3] + ml[4])) return null;
+      const vl = 100 * ml[2].length + 10 * ml[3].length + ml[4].length;
+      return ml[1] ? -vl : vl;
+    }
+    const mm = s.match(/^([Gg]r)?(e*)(u*)$/);
+    if (!mm || !(mm[2] + mm[3])) return null;
+    const v = 10 * mm[2].length + mm[3].length;
     return mm[1] ? -v : v;
   }
 
@@ -97,7 +108,7 @@
   function readMooOperand(s, i) {
     const start = i;
     const o = { kind: null, value: null, addr: null, rnd: false };
-    if (s[i] === 'w' || s[i] === 'W') { o.addr = s[i] === 'w' ? '+' : '-'; i++; while (s[i] === ' ' || s[i] === '\t') i++; }
+    if (s[i] === 'w' || s[i] === 'W') { o.addr = s[i] === 'w' ? '+' : '-'; i++; while (s[i] === ' ' || s[i] === '\t' || (s[i] === 'h' && !legacy)) i++; }
     const rest = s.slice(i);
     let m;
     if ((m = rest.match(/^O(o*)/))) { o.kind = 'label'; o.value = m[0]; }
@@ -108,11 +119,12 @@
     else if ((m = rest.match(/^Hm+/))) { o.kind = 'num'; o.value = 0; }
     else if ((m = rest.match(/^[Pp]r+o+u+t+/))) { o.kind = 'const'; o.value = OP.BOUSE; }
     else if ((m = rest.match(/^[Mm]ia+m+/))) { o.kind = 'const'; o.value = OP.BURGER; }
-    else if ((m = rest.match(/^(?:[Gg]r)?(?:e+u*h*|u+h*|h+)/))) { o.kind = 'num'; o.value = parseMooNumber(m[0]); }
-    else if (/^[Gg]r/.test(rest)) throw new Error('« ' + (rest.match(/^\S+/) || [''])[0] + ' » : gr doit être suivi d\'un nombre (grhhh = −3, gruhh = −12)');
+    else if ((m = rest.match(legacy ? /^(?:[Gg]r)?(?:e+u*h*|u+h*|h+)/ : /^(?:[Gg]r)?(?:e+u*|u+)/))) { o.kind = 'num'; o.value = parseMooNumber(m[0]); }
+    else if (rest[0] === '?') { o.kind = 'num'; o.value = 0; m = ['']; } // ? tout seul : n'importe où sur le ruban
+    else if (/^[Gg]r/.test(rest)) throw new Error('« ' + (rest.match(/^\S+/) || [''])[0] + ' » : gr doit être suivi d\'un nombre (gruuu = −3, greuu = −12)');
     else if (/^[EU]/.test(rest) || /^H(?![um])/.test(rest)) {
       const bad = (rest.match(/^\S+/) || [''])[0];
-      throw new Error('« ' + bad + ' » : les chiffres s\'écrivent en minuscules (e, u, h) ; pour un négatif, mets gr devant (gr' + bad.toLowerCase() + ')');
+      throw new Error('« ' + bad + ' » : les chiffres s\'écrivent en minuscules (e, u) ; pour un négatif, mets gr devant (gr' + bad.toLowerCase() + ')');
     }
     else if ((m = rest.match(/^-?\d+/))) { o.kind = 'num'; o.value = parseInt(m[0], 10); }
     else {
@@ -142,6 +154,7 @@
     while (s.endsWith('!')) s = s.slice(0, -1);
     let r;
     if (/^[+-]?\d+$/.test(s)) { o.kind = 'num'; o.value = parseInt(s, 10); }
+    else if (s === '' && o.rnd) { o.kind = 'num'; o.value = 0; } // ? tout seul : n'importe où sur le ruban
     else if ((m = s.match(/^R([1-4])$/i))) { o.kind = 'reg'; o.value = +m[1] - 1; }
     else if ((r = MNEMONICS[stripAccents(s).toUpperCase()]) !== undefined) { o.kind = 'const'; o.value = r; }
     else if (isClairLabel(s)) { o.kind = 'label'; o.value = s; }
@@ -214,28 +227,33 @@
 
     // ---- en meuglement ----
     L.style = 'moo';
+    const sep = c => /[\s,]/.test(c) || (c === 'h' && !legacy); // h : un silence
+    const skipMoo = () => { while (i < s.length && sep(s[i])) i++; };
+    skipMoo();
+    if (i >= s.length) return;
+    const mrest = s.slice(i);
     let m;
-    if ((m = rest.match(/^[Ff]oin/))) { L.op = 'DATA'; i += m[0].length; }
-    else if ((m = rest.match(/^Hm+/))) { L.op = OP.HERBE; i += m[0].length; }
-    else if ((m = rest.match(/^[Pp]r+o+u+t+/))) { L.op = OP.BOUSE; i += m[0].length; }
-    else if ((m = rest.match(/^Mia+m+/))) { L.op = OP.BURGER; i += m[0].length; }
-    else if ((m = rest.match(/^[mM]+/))) {
+    if ((m = mrest.match(/^[Ff]oin/))) { L.op = 'DATA'; i += m[0].length; }
+    else if ((m = mrest.match(/^Hm+/))) { L.op = OP.HERBE; i += m[0].length; }
+    else if ((m = mrest.match(/^[Pp]r+o+u+t+/))) { L.op = OP.BOUSE; i += m[0].length; }
+    else if ((m = mrest.match(/^Mia+m+/))) { L.op = OP.BURGER; i += m[0].length; }
+    else if ((m = mrest.match(/^[mM]+/))) {
       let run = m[0];
       // « mMiam » : le dernier M appartient au Miam qui suit
-      if (/^ia+m/.test(rest.slice(run.length)) && run.length > 1) run = run.slice(0, -1);
+      if (/^ia+m/.test(mrest.slice(run.length)) && run.length > 1) run = run.slice(0, -1);
       if (ACTIONS[run] === undefined) throw new Error('action inconnue « ' + run + ' » (la vache ne comprend pas)');
       L.op = ACTIONS[run];
       i += run.length;
     } else {
-      throw new Error('je ne comprends pas « ' + (rest.match(/^\S+/) || [''])[0] + ' » : une action commence par m ou M');
+      throw new Error('je ne comprends pas « ' + (mrest.match(/^\S+/) || [''])[0] + ' » : une action commence par m ou M');
     }
     const ops = [];
-    skip();
+    skipMoo();
     while (i < s.length) {
       const r = readMooOperand(s, i);
       ops.push(r.op);
       i = r.end;
-      skip();
+      skipMoo();
     }
     if (L.op === 'DATA') {
       if (!ops.length) throw new Error('Foin attend au moins un nombre');
@@ -325,10 +343,11 @@
       else if (o.kind === 'const') core = constValueMoo(o.value);
       else core = names && names[o.value] ? names[o.value] : o.value;
       if (o.addr && o.kind === 'num' && o.value === 0) core = 'Hmm';
+      if (o.rnd && o.kind === 'num' && o.value === 0) core = '';
       return (o.addr === '+' ? 'w' : o.addr === '-' ? 'W' : '') + core + (o.rnd ? '?' : '');
     }
     let core;
-    if (o.kind === 'num') core = String(o.value);
+    if (o.kind === 'num') core = o.rnd && o.value === 0 ? '' : String(o.value);
     else if (o.kind === 'reg') core = 'R' + (o.value + 1);
     else if (o.kind === 'const') core = OPS[o.value].name;
     else core = names && names[o.value] ? names[o.value] : o.value;
@@ -342,9 +361,24 @@
     return style === 'moo' ? OPS[op].moo : OPS[op].name;
   }
 
+  /**
+   * Convertit un code meuglé de l'ancienne écriture (e = 100, u = 10, h = 1) vers la nouvelle.
+   * Renvoie le nouveau source, ou null si l'ancien code ne s'assemblait pas.
+   */
+  function fromLegacy(src) {
+    legacy = true;
+    let parsed;
+    try { parsed = parse(src); } finally { legacy = false; }
+    if (parsed.some(L => L.error)) return null;
+    return render(parsed, 'moo', true);
+  }
+
   /** Traduit un source (clair ou meuglé, mélangé) dans le style voulu : 'moo' ou 'clair'. */
   function translate(src, style) {
-    const parsed = parse(src);
+    return render(parse(src), style);
+  }
+
+  function render(parsed, style, keepLines) {
     // en meuglement, les étiquettes doivent être des O… : on les renomme dans l'ordre
     let names = null;
     if (style === 'moo') {
@@ -356,6 +390,7 @@
     const labelW = Math.max(0, ...parsed.map(L => labelOf(L).length));
     const codes = parsed.map(L => {
       if (L.error) return null; // on laisse la ligne telle quelle
+      if (keepLines && L.style === 'clair') return null;
       let s = '';
       const lab = labelOf(L);
       if (L.op !== null) {
@@ -451,5 +486,5 @@
   }
 
   CW.MAX_PROGRAM = MAX_PROGRAM;
-  CW.asm = { parse, assemble, translate, disassemble, describeCell, mooNumber, parseMooNumber, pack, unpack, ACTIONS, MNEMONICS };
+  CW.asm = { parse, assemble, translate, fromLegacy, disassemble, describeCell, mooNumber, parseMooNumber, pack, unpack, ACTIONS, MNEMONICS };
 })(typeof window !== 'undefined' ? window : globalThis);

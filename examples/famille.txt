@@ -1,5 +1,6 @@
 debut:   VEAU    petit           ; un veau naît et part en transhumance
-boucle:  MOV     300?, R1        ; maman lance des bouses
+boucle:  MOV     30?, R1         ; maman lance des bouses
+         MUL     10, R1
          ADD     fin, R1
          MOV     BOUSE, [R1]
          SAUT    boucle

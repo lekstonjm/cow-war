@@ -7,7 +7,8 @@ et lancent des **bouses** pour embourber les vaches adverses. Le langage machine
 
 ```
 O    m     Ooo Huu           ; Huu = la distance jusqu'à ma fin
-Oo   m     eeeuuuuu? Hu      ; Hu  = un nombre au hasard (0 à 349)
+Oo   m     eeeuuuuu? Hu      ; Hu  = un nombre au hasard (0 à 34)
+     Mmm   e Hu                ; Hu  = Hu × 10
      Mm    Huu Hu            ; Hu  = Hu + Huu : je vise après ma fin
      m     Prout wHu         ; Prout ! une bouse là-bas
      mmmm  Oo                ; et on recommence
@@ -67,15 +68,17 @@ qui exige `https` ou `localhost`.)
 | `Hmm` / `Prout` / `Miam` | `HERBE` / `BOUSE` / `BURGER` | rien / embourbée ! / +1 point |
 | `Foin n…` | `DATA` | nombres bruts |
 
-**Les valeurs** : `e` = 100, `u` = 10, `h` = 1 (`eeeuuuuu` = 350, `uh` = 11) ; `gr` devant rend le
-nombre négatif (`gruhh` = −12) ; `Hmm` = 0 ; `?` derrière une valeur la tire au hasard (`eeeuuuuu?`).
+**Les valeurs** : `e` = 10, `u` = 1 (`eeeuuuuu` = 35, `eu` = 11) ; `gr` devant rend le
+nombre négatif (`greuu` = −12) ; `Hmm` = 0 ; `?` derrière une valeur la tire au hasard (`eeeuuuuu?`),
+un `?` tout seul tire n'importe où sur le ruban (0 à 399). Pas de centaines : on multiplie, ou on écrit en chiffres.
 
 **Les étiquettes** : `O`, `Oo`, `Ooo`… en début de ligne ; ailleurs elles valent leur distance depuis le début du programme.
 
 **Les adresses** : `w` (en avant) ou `W` (en arrière) devant une valeur, une étiquette ou un estomac, comptées depuis
-la maison : `wHu`, `Wuu`, `weee?`, `wOoo`. En clair : `[R1]`, `[-20]`, `[300?]`, `[fin]`.
+la maison : `wHu`, `Wee`, `weee?`, `w?`, `wOoo`. En clair : `[R1]`, `[-20]`, `[30?]`, `[?]`, `[fin]`.
 
 Tout peut se coller quand ce n'est pas ambigu : `Oo m Prout wHu` s'écrit aussi `OomProutwHu`.
+Le `h` est un silence qui sépare deux mots collés : `eehuuu` = 20 puis 3, `Huhuu` = Hu puis 2.
 
 Tous les sons (meuglements, *prrt*, *miam*, *mooow* des sauts) sont synthétisés en Web Audio.
 

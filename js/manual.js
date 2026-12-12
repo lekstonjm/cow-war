@@ -65,15 +65,20 @@ les deux écritures d'une ligne à l'autre. Une instruction occupe une case pour
 <div class="cols">
 <div>
 <h3>Les valeurs</h3>
-<p>Une valeur se compte avec <b>e</b> = 100, <b>u</b> = 10 et <b>h</b> = 1, dans cet ordre.
-Les chiffres s'écrivent en minuscules. Un <b>gr</b> devant (un grognement) rend le nombre négatif. Un <b>?</b> derrière une valeur la tire au hasard.</p>
+<p>Une valeur se compte avec <b>e</b> = 10 et <b>u</b> = 1, dans cet ordre.
+Les chiffres s'écrivent en minuscules. Un <b>gr</b> devant (un grognement) rend le nombre négatif. Un <b>?</b> derrière une valeur la tire au hasard ;
+un <b>?</b> tout seul tire n'importe où sur le ruban.</p>
 <table>
-<tr><td class="moo">h</td><td>1</td><td class="moo">eeeuuuuu</td><td>350</td></tr>
-<tr><td class="moo">hhhhh</td><td>5</td><td class="moo">eeeuuuuu?</td><td>au hasard, de 0 à 349</td></tr>
-<tr><td class="moo">uh</td><td>11</td><td class="moo">gruhh</td><td>−12</td></tr>
-<tr><td class="moo">Hmm</td><td>0 (l'herbe)</td><td class="moo">Prout · Miam</td><td>1 (la bouse) · 2 (le burger)</td></tr>
+<tr><td class="moo">u</td><td>1</td><td class="moo">eeeuuuuu</td><td>35</td></tr>
+<tr><td class="moo">uuuuu</td><td>5</td><td class="moo">eeeuuuuu?</td><td>au hasard, de 0 à 34</td></tr>
+<tr><td class="moo">eu</td><td>11</td><td class="moo">greuu</td><td>−12</td></tr>
+<tr><td class="moo">Hmm</td><td>0 (l'herbe)</td><td class="moo">?</td><td>au hasard, de 0 à 399 (tout le ruban)</td></tr>
+<tr><td class="moo">Prout · Miam</td><td>1 (la bouse) · 2 (le burger)</td><td class="moo">h</td><td>un silence (voir « Coller »)</td></tr>
 </table>
-<p>En clair : <code>350</code>, <code>350?</code>, <code>-12</code>, <code>BOUSE</code>. La lettre H ne sert qu'aux estomacs (<span class="moo">Hu</span>…) et au zéro (<span class="moo">Hmm</span>).</p>
+<p>Pas de centaines : pour viser loin, on multiplie (<span class="moo">m eeeuuuuu? Hu</span> puis <span class="moo">Mmm e Hu</span> :
+un multiple de 10 jusqu'à 340). Au-delà de 99, la vache affiche les nombres en chiffres (<code>2003</code>), et on peut aussi
+les écrire ainsi dans un meuglement.</p>
+<p>En clair : <code>35</code>, <code>35?</code>, <code>?</code>, <code>-12</code>, <code>BOUSE</code>. La lettre H ne sert qu'aux estomacs (<span class="moo">Hu</span>…) et au zéro (<span class="moo">Hmm</span>).</p>
 
 <h3>Les étiquettes</h3>
 <p>Des <b>O</b> suivis de <b>o</b> : <span class="moo">O</span>, <span class="moo">Oo</span>, <span class="moo">Ooo</span>…
@@ -97,13 +102,14 @@ distance jusqu'à <span class="moo">Ooo</span>. En clair, on écrit <code>boucle
 (en arrière) devant. Les cases sont toujours comptées <b>depuis la maison</b> de la vache.</p>
 <table>
 <tr><th>Meuglement</th><th>En clair</th><th>Signification</th></tr>
-<tr><td class="moo">uuu</td><td><code>30</code></td><td>la valeur 30</td></tr>
-<tr><td class="moo">wuuu</td><td><code>[30]</code></td><td>la case 30 cases après la maison</td></tr>
-<tr><td class="moo">Wuuu</td><td><code>[-30]</code></td><td>la case 30 cases avant la maison</td></tr>
+<tr><td class="moo">eee</td><td><code>30</code></td><td>la valeur 30</td></tr>
+<tr><td class="moo">weee</td><td><code>[30]</code></td><td>la case 30 cases après la maison</td></tr>
+<tr><td class="moo">Weee</td><td><code>[-30]</code></td><td>la case 30 cases avant la maison</td></tr>
 <tr><td class="moo">Hu</td><td><code>R1</code></td><td>la valeur rangée dans la panse</td></tr>
 <tr><td class="moo">wHu</td><td><code>[R1]</code></td><td>la case à Hu cases après la maison</td></tr>
 <tr><td class="moo">WHu</td><td><code>[-R1]</code></td><td>la case à Hu cases avant la maison</td></tr>
-<tr><td class="moo">weee?</td><td><code>[300?]</code></td><td>une case au hasard dans les 300 après la maison</td></tr>
+<tr><td class="moo">weee?</td><td><code>[30?]</code></td><td>une case au hasard dans les 30 après la maison</td></tr>
+<tr><td class="moo">w?</td><td><code>[?]</code></td><td>une case au hasard n'importe où sur le ruban</td></tr>
 <tr><td class="moo">wOoo</td><td><code>[fin]</code></td><td>la case de l'étiquette Ooo</td></tr>
 </table>
 <p>Quand une action a besoin d'une case (un saut, une copie, une destination) et qu'on lui donne une simple valeur,
@@ -115,15 +121,19 @@ même chose. Tout ce qui suit un <code>;</code> est un commentaire.</p>
 <b>H</b> suivi de u, une adresse par <b>w</b> ou <b>W</b>. Ces deux lignes sont identiques :</p>
 <pre>Oo   m Prout wHu
 OomProutwHu</pre>
-<p>Il faut une espace entre deux nombres (<span class="moo">uu hhh</span>, sinon c'est 23), ou entre un estomac et un
-nombre qui commence par u (<span class="moo">Hu uu</span>, sinon c'est Huuu).</p>
+<p>Entre deux nombres, ou entre un estomac et un nombre qui commence par u, il faut une séparation, sinon tout se
+mélange (<span class="moo">eeuuu</span> = 23, <span class="moo">Huuu</span> = le troisième estomac). On met une espace… ou un
+<b>h</b>, le silence de la vache qui reprend son souffle : <span class="moo">eehuuu</span> = 20 puis 3,
+<span class="moo">Huhuu</span> = Hu puis 2. Un h se place n'importe où entre deux mots, et on peut en mettre autant
+qu'on veut : <span class="moo">mhhhProuthwHu</span>.</p>
 </div>
 </div>
 
 <h3>Un premier programme : le lanceur de bouses</h3>
 <pre>
 O    m     Ooo Huu           ; Huu ← la distance jusqu'à ma fin
-Oo   m     eeeuuuuu? Hu      ; Hu  ← un nombre au hasard (0 à 349)
+Oo   m     eeeuuuuu? Hu      ; Hu  ← un nombre au hasard (0 à 34)
+     Mmm   e Hu              ; Hu  ← Hu × 10 : jusqu'à 340
      Mm    Huu Hu            ; Hu  ← Hu + Huu : je vise après ma fin
      m     Prout wHu         ; une bouse dans la case visée !
      mmmm  Oo                ; et on recommence
@@ -133,6 +143,7 @@ Ooo
 <pre>
 OmOooHuu
 Oomeeeuuuuu?Hu
+  MmmehHu
   MmHuuHu
   mProutwHu
   mmmmOo
@@ -141,13 +152,14 @@ Ooo
 <p>Et en clair :</p>
 <pre>
 debut:   MOV   fin, R2
-boucle:  MOV   350?, R1
+boucle:  MOV   35?, R1
+         MUL   10, R1
          ADD   R2, R1
          MOV   BOUSE, [R1]
          SAUT  boucle
 fin:
 </pre>
-<p>Ce programme occupe 14 cases sur le ruban : <code>2003 14 1 2103 350 0 2205 1 0 6003 1 0 11 3</code>. Regarde l'onglet
+<p>Ce programme occupe 17 cases sur le ruban : <code>2003 17 1 2103 35 0 2007 10 0 2205 1 0 6003 1 0 11 3</code>. Regarde l'onglet
 <b>Étable</b> pour voir la traduction en entiers de tes propres programmes.</p>
 
 <h3>Le codage des entiers (pour les curieux)</h3>
