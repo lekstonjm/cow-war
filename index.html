@@ -22,6 +22,7 @@
     <button class="tab" data-tab="etable">🛖 L'Étable</button>
     <button class="tab" data-tab="manuel">📖 Le Manuel</button>
   </nav>
+  <button id="modeBtn" class="mode-btn" title="Mode débutant : le grimoire et les exemples sont proposés. Mode expert : à toi de tout écrire.">🎓 Débutant</button>
   <button id="soundBtn" class="sound" title="Couper / remettre les meuglements">🔊</button>
 </header>
 
@@ -55,7 +56,7 @@
           <ul id="contenders" class="contenders"></ul>
           <div class="add-buttons">
             <button id="addFromEditor" class="btn">🛖 Mon programme de l'étable</button>
-            <div class="row example-pick">
+            <div class="row example-pick beginner-only">
               <select id="exampleSelect" aria-label="Choisir un exemple"></select>
               <button id="addExample" class="btn small" title="Lâcher cet exemple dans le pré">+ Ajouter</button>
               <button id="takeExample" class="btn small" title="Copier son code dans l'étable comme base de travail">✏️ Reprendre</button>
@@ -82,12 +83,12 @@
         <div class="row wrap">
           <label>Nom de la vache <input id="progName" maxlength="24" value="Marguerite"></label>
           <label>Couleur du collier <input id="progColor" type="color" value="#d0342c"></label>
-          <label>Langue <select id="lang">
+          <label class="meuh-only">Langue <select id="lang">
             <option value="moo">🐄 Meuglement</option>
             <option value="meuh">🔥 Meuh! (hardcore)</option>
           </select></label>
           <canvas id="editorCow" class="mini-cow"></canvas>
-          <a href="#grimoire" class="btn small to-grimoire" id="toGrimoire">📜 Le grimoire</a>
+          <a href="#grimoire" class="btn small to-grimoire beginner-only" id="toGrimoire">📜 Le grimoire</a>
         </div>
         <div class="palette" id="palette" aria-label="Insérer une instruction"></div>
         <div class="code-wrap">
@@ -109,9 +110,9 @@
         <div id="listing"></div>
       </div>
     </div>
-    <section id="grimoire" class="grimoire">
+    <section id="grimoire" class="grimoire beginner-only">
       <div class="board intro">
-        <h2>📜 Le grimoire du fermier <span class="badge">mode facile</span></h2>
+        <h2>📜 Le grimoire du fermier <span class="badge">mode débutant</span></h2>
         <p>Quelques programmes tout prêts, expliqués, pour apprendre à meugler juste. Reprends-les dans l'éditeur ci-dessus pour les modifier, ou lâche-les directement dans le pré pour voir qui gagne.</p>
       </div>
       <div id="examples" class="examples"></div>

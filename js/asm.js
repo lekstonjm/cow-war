@@ -564,7 +564,10 @@
     const n = core.length;
     const v = core[addr];
     const d = decode(v);
-    if (!d) return { clair: 'DATA ' + v + '  (incompréhensible : la vache avance)', moo: 'Foin ' + mooNumber(v) };
+    if (!d) {
+      const letter = v >= 32 && v <= 90 ? `, la lettre « ${String.fromCharCode(v)} » en ASCII` : '';
+      return { clair: 'DATA ' + v + '  (incompréhensible : la vache avance' + letter + ')', moo: 'Foin ' + mooNumber(v) };
+    }
     const cells = [v];
     for (let k = 0; k < d.def.arity; k++) cells.push(core[CW.mod(addr + 1 + k, n)]);
     return disassemble(cells, { wrap: true })[0];

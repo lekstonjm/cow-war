@@ -501,6 +501,36 @@ Meuh? Meuh!        ; …je recommence
   }
   $('#lang').addEventListener('change', e => setLang(e.target.value));
 
+  // ---- mode débutant / expert : le grimoire et les exemples ne sont donnés qu'aux débutants ----
+  function setBeginner(on) {
+    document.body.classList.toggle('beginner', on);
+    $('#modeBtn').textContent = on ? '🎓 Débutant' : '🤠 Expert';
+    $('#modeBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
+    try { localStorage.setItem('cw-beginner', on ? '1' : '0'); } catch (e) { /* tant pis */ }
+  }
+  $('#modeBtn').addEventListener('click', () => {
+    const on = !document.body.classList.contains('beginner');
+    setBeginner(on);
+    toast(on ? '🎓 Mode débutant : le grimoire et les exemples sont dans l\'étable et dans l\'enclos.'
+             : '🤠 Mode expert : plus d\'exemples, à toi de tout écrire !');
+  });
+
+  // ---- le Meuh!, pré secret : il se débloque en appelant sa vache « Meuh! » ----
+  function unlockMeuh(on) {
+    document.body.classList.toggle('meuh-unlocked', on);
+    document.querySelectorAll('#exampleSelect option[data-meuh]').forEach(o => { o.hidden = !on; o.disabled = !on; });
+    const sel = $('#exampleSelect');
+    if (sel.selectedOptions[0] && sel.selectedOptions[0].disabled) sel.value = CW.EXAMPLES[0].id;
+    try { localStorage.setItem('cw-meuh-unlocked', on ? '1' : '0'); } catch (e) { /* tant pis */ }
+  }
+  $('#progName').addEventListener('input', e => {
+    if (!/^\s*m+e+u+h+\s*!+\s*$/i.test(e.target.value) || document.body.classList.contains('meuh-unlocked')) return;
+    unlockMeuh(true);
+    setLang('meuh');
+    CW.audio.unlock(); CW.audio.playOp(CW.OP.NEZ, 0);
+    toast('🔥 Tu as trouvé le pré secret des puristes : le Meuh! ! Choisis ta langue dans l\'étable, et lis le manuel.');
+  });
+
   $('#toMoo').addEventListener('click', () => { code.value = CW.asm.translate(code.value, 'moo'); refreshEditor(); });
   $('#toClair').addEventListener('click', () => { code.value = CW.asm.translate(code.value, 'clair'); refreshEditor(); });
   $('#listen').addEventListener('click', () => {
@@ -649,7 +679,7 @@ Meuh? Meuh!        ; …je recommence
       const meuh = ex.lang === 'meuh';
       if (meuh && !(CW.EXAMPLES[i - 1] && CW.EXAMPLES[i - 1].lang === 'meuh')) {
         const head = document.createElement('div');
-        head.className = 'board intro grimoire-part';
+        head.className = 'board intro grimoire-part meuh-only';
         head.innerHTML = `<h2>🔤 Le pré des puristes <span class="badge">Meuh! · hardcore</span></h2>
           <p>Rien que des « Meuh », par paires : <i>Meuh. Meuh?</i>, <i>Meuh! Meuh!</i>… C'est le langage <i>Ook!</i>, cousin
           de <i>brainfuck</i>, avec l'accent du pré. La vache ne bouge presque pas : c'est son <b>museau</b> qui se promène
@@ -658,7 +688,7 @@ Meuh? Meuh!        ; …je recommence
         box.appendChild(head);
       }
       const card = document.createElement('article');
-      card.className = 'board example';
+      card.className = 'board example' + (meuh ? ' meuh-only' : '');
       card.innerHTML = `<div class="head"><canvas></canvas><div><h3>${esc(ex.name)}</h3>
           <span class="lvl">${esc(ex.level)}</span> <span class="hint">${res.cells.length} cases</span></div></div>
         <p><b>${esc(ex.short)}</b></p>
@@ -692,6 +722,7 @@ Meuh? Meuh!        ; …je recommence
       });
       const opt = document.createElement('option');
       opt.value = ex.id; opt.textContent = ex.name + (meuh && !/Meuh/.test(ex.name) ? ' (Meuh)' : '');
+      if (meuh) opt.dataset.meuh = '1';
       sel.appendChild(opt);
     });
   }
@@ -744,6 +775,8 @@ Meuh? Meuh!        ; …je recommence
       code.value = storedCode.d === 4 ? storedCode.src : (CW.asm.fromLegacy(storedCode.src, storedCode.d) || storedCode.src);
       converted = storedCode.d !== 4;
     }
+    setBeginner(localStorage.getItem('cw-beginner') !== '0');
+    unlockMeuh(localStorage.getItem('cw-meuh-unlocked') === '1' || localStorage.getItem('cw-lang') === 'meuh');
     if (localStorage.getItem('cw-lang') === 'meuh') setLang('meuh');
     $('#progName').value = localStorage.getItem('cw-name') || 'Marguerite';
     $('#progColor').value = localStorage.getItem('cw-color') || '#d0342c';

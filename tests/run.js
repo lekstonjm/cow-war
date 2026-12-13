@@ -275,6 +275,15 @@ test('Meuh. Meuh! avale un vrai burger : +1 point', () => {
   assert.strictEqual(m.core[at], 0);
   assert.strictEqual(m.players[0].cows[0].regs[0], 2);
 });
+test('les lettres : une valeur posée une à une est marquée, une copie de code non', () => {
+  const m = machineWith('m eeeeeeeuu eeeeu\nM Hmm eeeee eee\nmmmm aHmm');
+  m.step(); m.step();
+  const base = m.players[0].base;
+  assert.strictEqual(m.core[(base + 41) % 400], 72);
+  assert.strictEqual(m.inked[(base + 41) % 400], 1);
+  assert.strictEqual(m.inked[(base + 50) % 400], 0); // la copie des 3 premières cases
+  assert.ok(/lettre « H »/.test(A.describeCell(m.core, (base + 41) % 400).clair));
+});
 test('Meuh? Meuh? : la vache saute sur sa truffe avec tout son programme', () => {
   const m = machineWith('Meuh. Meuh?\nMeuh. Meuh?\nMeuh? Meuh?', {}, 'meuh');
   const p = m.players[0], cow = p.cows[0], base = p.base;

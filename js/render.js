@@ -242,6 +242,7 @@
         const d = CW.decode(v);
         if (d && d.op === CW.OP.BURGER) { this.drawBurger(g, p.x, p.y, cs * 0.8, !m.natural[a]); continue; }
         if (d && d.op === CW.OP.BOUSE) { this.drawBouse(g, p.x, p.y, cs * 0.8, o >= 0 ? m.players[o].color : null); continue; }
+        if (!d && !this.showNumbers && m.inked[a] && isLetter(v)) { drawGrassLetter(g, p.x, p.y, cs, v); continue; }
         const color = o >= 0 && m.players[o] ? m.players[o].color : '#9b8a5a';
         const s = cs * 0.84;
         g.fillStyle = rgba(color, v === 0 ? 0.16 : 0.42);
@@ -490,6 +491,22 @@
     g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r);
     g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath();
   }
+
+  // Une lettre tondue dans l'herbe : les entiers 32 à 90 (espace, chiffres, ponctuation, majuscules en ASCII)
+  // ne sont jamais des instructions ; le pré les affiche comme des lettres.
+  function isLetter(v) { return v >= 32 && v <= 90; }
+  function drawGrassLetter(g, x, y, cs, v) {
+    const s = cs * 0.9;
+    g.fillStyle = 'rgba(232, 245, 190, 0.85)'; // herbe rase
+    roundRect(g, x - s / 2, y - s / 2, s, s, s * 0.18); g.fill();
+    if (v === 32) return;
+    g.fillStyle = '#3f6e22';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `800 ${Math.max(9, cs * 0.66)}px Georgia, 'Times New Roman', serif`;
+    g.fillText(String.fromCharCode(v), x, y + cs * 0.04);
+  }
+  CW.isLetter = isLetter;
+  CW.drawGrassLetter = drawGrassLetter;
 
   CW.Field = Field;
   CW.drawCowIcon = function (canvas, color, calf) {

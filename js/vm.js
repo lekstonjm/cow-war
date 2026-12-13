@@ -152,6 +152,7 @@
       this.core = new Array(this.size).fill(0);
       this.owner = new Int8Array(this.size).fill(-1);
       this.natural = new Uint8Array(this.size);   // 1 = vrai burger du fermier
+      this.inked = new Uint8Array(this.size);     // 1 = valeur écrite une à une par une vache (le pré l'affiche en lettre si c'est de l'ASCII)
       this.players = [];
       this.round = 0;
       this.turn = 0;           // index du joueur dont c'est le tour
@@ -248,10 +249,11 @@
 
     alivePlayers() { return this.players.filter(p => p.alive); }
 
-    write(addr, value, who) {
+    write(addr, value, who, copy) {
       addr = mod(addr, this.size);
       this.core[addr] = toInt(value);
       this.owner[addr] = who;
+      this.inked[addr] = copy ? 0 : 1; // une copie de code n'est pas un message
       this.natural[addr] = 0; // un burger écrit par une vache est en plastique
     }
 
@@ -341,7 +343,7 @@
             const dst = this.addrOf(cow, pc, m[1], b);
             const buf = [];
             for (let k = 0; k < count; k++) buf.push(this.core[mod(src + k, n)]);
-            for (let k = 0; k < count; k++) { this.write(dst + k, buf[k], pi); ev.writes.push(mod(dst + k, n)); }
+            for (let k = 0; k < count; k++) { this.write(dst + k, buf[k], pi, true); ev.writes.push(mod(dst + k, n)); }
             break;
           }
           case OP.ADD: case OP.SUB: case OP.MUL: case OP.DIV: case OP.MOD: {
@@ -427,7 +429,7 @@
             const len = player.length, src = cow.home, dst = cow.muzzle;
             const buf = [];
             for (let k = 0; k < len; k++) buf.push(this.core[mod(src + k, n)]);
-            for (let k = 0; k < len; k++) { this.write(dst + k, buf[k], pi); ev.writes.push(mod(dst + k, n)); }
+            for (let k = 0; k < len; k++) { this.write(dst + k, buf[k], pi, true); ev.writes.push(mod(dst + k, n)); }
             cow.home = dst;
             cow.muzzle = mod(dst + len, n);
             next = mod(dst + (player.start || 0), n);

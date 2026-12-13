@@ -34,10 +34,14 @@ qui exige `https` ou `localhost`.)
   Téléphone tourné en paysage (ou bouton « ⛶ Plein pré ») : il ne reste que le pré, le menu ☰ lance et met en pause.
 - **L'Étable** : l'éditeur. Écris en meuglements ou en clair, traduis dans un sens ou dans l'autre,
   écoute ton programme, vois les entiers qui seront posés sur le ruban, affiche ton **QR code**.
-- **Le Grimoire**, en bas de l'étable (mode facile) : neuf programmes expliqués — *Bouze Land*, *Jumping Jack Flash*,
+- **Le Grimoire**, en bas de l'étable (mode débutant) : neuf programmes expliqués — *Bouze Land*, *Jumping Jack Flash*,
   *Burger is my Passion*, *Go Out of My Land*, *Transhumance*, *La Grande Famille*, et trois en Meuh! :
   *Le Tapis de Bouses*, *La Ruminante* et *Jumping Jack Flash (Meuh!)*.
-- **Le Manuel** : toutes les règles et toutes les instructions.
+- **Le Manuel** : toutes les règles et toutes les instructions, avec un *Hello world* qui s'écrit en lettres tondues
+  dans l'herbe : les entiers 32 à 90 (l'ASCII des majuscules, des chiffres et de la ponctuation) ne sont jamais des
+  instructions, et quand une vache les pose un à un, le pré les affiche comme des lettres.
+- **Mode débutant / expert** (bouton 🎓 en haut) : en débutant, le grimoire et les exemples sont proposés ; en expert,
+  ils disparaissent et il faut tout écrire soi-même.
 
 ### Solo et multi
 
@@ -85,7 +89,10 @@ la maison : `aHeu`, `Aee`, `aeee?`, `a?`, `aHooo`. En clair : `[R1]`, `[-20]`, `
 Tout peut se coller quand ce n'est pas ambigu : `Hoo m Prout aHeu` s'écrit aussi `HoomProutaHeu`.
 Le `h` est un silence qui sépare deux mots collés : `eehuuu` = 20 puis 3. Un estomac s'arrête à son premier `u` : `Heeuuu` = `Heeu` puis 2.
 
-### Le Meuh!, pour les puristes (mode hardcore)
+### Le Meuh!, pour les puristes (mode hardcore, caché)
+
+Le Meuh! est un pré secret : il n'apparaît (langue de l'étable, exemples, chapitre du manuel) qu'une fois débloqué,
+en appelant sa vache « Meuh! » dans l'étable. Le manuel en glisse un indice.
 
 Une deuxième langue, à la façon d'*Ook!* (le cousin de *brainfuck*) : on n'y dit que `Meuh.`, `Meuh?` et `Meuh!`,
 par paires. Chaque vache a un **museau** qui flaire une case du ruban (au départ, juste après son programme).

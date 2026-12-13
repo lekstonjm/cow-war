@@ -31,7 +31,8 @@ développeurs de logiciels qui sont chers à mon cœur.</p>
 <div>
 <h3>Le déroulement d'une partie</h3>
 <ol>
-  <li>Chaque joueur écrit son programme dans l'étable (ou reprend un exemple du grimoire, en bas de l'étable).</li>
+  <li>Chaque joueur écrit son programme dans l'étable. En <b>mode débutant</b> (bouton 🎓 en haut), il peut aussi reprendre
+      un exemple du grimoire, en bas de l'étable ; en <b>mode expert</b>, plus d'exemples : il faut tout écrire soi-même.</li>
   <li>Les programmes sont <b>posés au hasard</b> sur le ruban, loin les uns des autres. Le fermier sème quelques burgers.</li>
   <li>Chacun son tour, la vache de chaque joueur exécute <b>une seule instruction</b>.</li>
   <li>Tant qu'il reste au moins deux joueurs en lice, on recommence.</li>
@@ -169,6 +170,23 @@ fin:
 <p>Ce programme occupe 17 cases sur le ruban : <code>2003 17 1 2103 35 0 2007 10 0 2205 1 0 6003 1 0 11 3</code>. Regarde l'onglet
 <b>Étable</b> pour voir la traduction en entiers de tes propres programmes.</p>
 
+<h3>Hello world ! (écrire sur l'herbe)</h3>
+<p>Le premier programme de tout langage affiche « Hello world ». Une vache n'a pas d'écran… mais elle a l'herbe ! Les
+entiers de 32 à 90 sont les codes <b>ASCII</b> des lettres majuscules, des chiffres et de la ponctuation (72 = H,
+69 = E, 32 = l'espace…). Ce ne sont jamais des instructions : la vache les ignore. Et quand une vache les pose une à une sur l'herbe,
+le pré les affiche comme des <b>lettres tondues</b> (dans le code d'un programme, ce sont juste des nombres). Il suffit
+donc de les poser juste après soi :</p>
+<div class="hello">
+  <canvas id="helloField" class="hello-field" aria-label="Le Hello world s'écrit sur l'herbe"></canvas>
+  <div class="row wrap"><button class="btn small primary" id="helloRun">▶ Faire meugler « Hello world »</button>
+  <span class="hint" id="helloMsg">12 instructions, puis la vache rumine.</span></div>
+</div>
+<div class="cols">
+<div><p>En meuglements :</p><pre id="helloMoo"></pre></div>
+<div><p>En clair :</p><pre id="helloClair"></pre></div>
+</div>
+
+<div class="meuh-only">
 <h3>Le Meuh! : le pré des puristes (mode hardcore)</h3>
 <p>Pour les amateurs de casse-tête, l'étable parle une deuxième langue : le <b>Meuh!</b>. On n'y dit que « Meuh »,
 suivi d'un point, d'un point d'interrogation ou d'un point d'exclamation, et les Meuh vont <b>par paires</b> :
@@ -201,6 +219,9 @@ Meuh? Meuh!        ; …je recommence
 </pre>
 <p>Huit paires pour couvrir le pré de bouses : c'est <b>Le Tapis de Bouses</b>, dans le grimoire.</p>
 
+</div>
+<p class="meuh-locked-only hint">🤫 Les vieilles vaches racontent qu'il existe un pré secret où l'on ne dit que des « Meuh ». Il paraît qu'il s'ouvre à la vache qui porte le nom de son cri… en le criant bien fort.</p>
+
 <h3>Le codage des entiers (pour les curieux)</h3>
 <p>La case d'action d'une instruction vaut <code>op + 100 × modeA + 1000 × modeB + 10000 × modeC</code>. Les modes :
 0 = valeur, 1 = valeur au hasard, 2 = estomac, 3 = hasard d'un estomac, 4 = <b>a</b>n, 5 = <b>A</b>n, 6 = <b>a</b>Heu,
@@ -209,5 +230,74 @@ Meuh? Meuh!        ; …je recommence
 <code>0</code> (le premier estomac). Comme tout est nombre, une vache peut lire, calculer et réécrire du code — le sien
 ou celui des autres !</p>
 `;
+    setupHello(el);
   };
+
+  // ---- le Hello world, sur un petit pré de 57 cases ---------------------
+  const HELLO = `debut:  MOV   72, 38   ; « H »  (72 en ASCII), 38 cases après ma maison : juste après moi
+        MOV   69, 39   ; « E »
+        MOV   76, 40   ; « L »
+        MOV   76, 41   ; « L »
+        MOV   79, 42   ; « O »
+        MOV   32, 43   ; l'espace
+        MOV   87, 44   ; « W »
+        MOV   79, 45   ; « O »
+        MOV   82, 46   ; « R »
+        MOV   76, 47   ; « L »
+        MOV   68, 48   ; « D »
+        MOV   33, 49   ; « ! »
+fin:    SAUT  fin      ; et je rumine sur place pour toujours`;
+  function setupHello(el) {
+    const canvas = el.querySelector('#helloField');
+    if (!canvas || !CW.asm) return;
+    const moo = CW.asm.translate(HELLO, 'moo');
+    el.querySelector('#helloMoo').textContent = moo;
+    el.querySelector('#helloClair').textContent = HELLO;
+    const cells = CW.asm.assemble(moo).cells;
+    const COLS = 19, ROWS = 3, N = COLS * ROWS; // 38 cases de programme, puis le message sur la 3e ligne
+    let m, base, timer = null;
+    const reset = () => {
+      m = new CW.Machine({ size: 64, seed: 7, burgers: 0, burgerEvery: 0 });
+      m.load([{ name: 'Hello', color: '#c0392b', cells }]);
+      base = m.players[0].base;
+    };
+    const draw = () => {
+      const w = canvas.clientWidth || 600, cs = w / COLS, dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(cs * ROWS * dpr);
+      canvas.style.height = (cs * ROWS) + 'px';
+      const g = canvas.getContext('2d');
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.fillStyle = '#7cc24f'; g.fillRect(0, 0, w, cs * ROWS);
+      for (let k = 0; k < N; k++) {
+        const a = (base + k) % m.size, v = m.core[a];
+        const x = (k % COLS + 0.5) * cs, y = (Math.floor(k / COLS) + 0.5) * cs;
+        g.strokeStyle = 'rgba(255,255,255,0.18)'; g.strokeRect(x - cs / 2, y - cs / 2, cs, cs);
+        if (m.inked[a] && CW.isLetter(v) && !CW.decode(v)) { CW.drawGrassLetter(g, x, y, cs, v); continue; }
+        if (v === 0) continue;
+        const d = CW.decode(v);
+        g.fillStyle = 'rgba(192, 57, 43, 0.35)'; g.fillRect(x - cs * 0.42, y - cs * 0.42, cs * 0.84, cs * 0.84);
+        g.fillStyle = '#2b2a1a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = `600 ${Math.max(7, cs * 0.3)}px ui-monospace, monospace`;
+        g.fillText(d && d.def.glyph ? d.def.glyph : String(v), x, y + 1);
+      }
+      const pc = ((m.players[0].cows[0].pc - base) % m.size + m.size) % m.size;
+      if (pc < N) {
+        g.font = `${cs * 0.8}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText('🐄', (pc % COLS + 0.5) * cs, (Math.floor(pc / COLS) + 0.2) * cs);
+      }
+    };
+    reset(); draw();
+    if (window.ResizeObserver) new ResizeObserver(draw).observe(canvas); else window.addEventListener('resize', draw);
+    el.querySelector('#helloRun').addEventListener('click', () => {
+      clearInterval(timer); reset(); draw();
+      let n = 0;
+      if (CW.audio) CW.audio.unlock();
+      timer = setInterval(() => {
+        const ev = m.step();
+        if (CW.audio && ev) CW.audio.playEvent(ev, 0);
+        draw();
+        if (++n >= 13) { clearInterval(timer); el.querySelector('#helloMsg').textContent = 'Hello world ! La vache rumine maintenant sur place.'; }
+      }, 280);
+    });
+  }
 })(typeof window !== 'undefined' ? window : globalThis);
